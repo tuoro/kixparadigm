@@ -59,7 +59,10 @@ agents ✅ superset, skills ✅ (6 domain-specific excluded deliberately, git-gu
 by kix-guards), kixparadigm SKILL.md ✅ superset, scripts/tests/templates ✅ identical,
 prompts ✅ superset, instructions ✅ identical. **The only real loss was hook automation** —
 9 Copilot hooks auto-fired; 8 became prompt-only after migration. Fixed: blast-radius →
-kix-guards, validate-handoff core → kix-orchestration; rest deliberately not ported (see §2).
+kix-guards; validate-handoff core plus bounded validate-qa-signoff / qa-freshness /
+auto-update-progress → kix-orchestration (v3); role boundary → `host/tiers.js` tool-face deny
+off `edit`/`write` for qa and reviewer (v1.3.24, bash/pwsh bypass remains). Still not ported:
+cleanup-qa-session, block-dev-authority-edit path-level check, worktree/SHA/manifest checks (see §2).
 
 ## Deliberately NOT done (rules-are-liabilities decisions)
 

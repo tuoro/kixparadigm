@@ -25,6 +25,12 @@ const ORCHESTRATION_TOOLS = Object.freeze([
   'kix_tool_activate', 'kix_tool_deactivate',
 ])
 
+// 角色边界（v1.3.24）：qa/reviewer 不该直接写文件——原生编辑工具在工具面层禁掉。
+// 覆盖不全的诚实边界：bash/pwsh 内写文件无法归因（如 `sed -i`、重定向），所以这是
+// 「工具面约束 + persona 硬约束」的组合，不是全闭环（同 Copilot 侧 hook 的旁路问题）。
+// dev 保留编辑能力（实现者）；lite 只有只读四件套，无需追加。
+const NO_WRITE_TOOLS = Object.freeze(['edit', 'write'])
+
 const LITE_SHELL = process.platform === 'win32' ? 'pwsh' : 'bash'
 
 /**
@@ -37,8 +43,8 @@ const LITE_SHELL = process.platform === 'win32' ? 'pwsh' : 'bash'
 const TIERS = Object.freeze({
   subagent: { maxTokens: 65536, deny: ORCHESTRATION_TOOLS },
   subagent_fork: { maxTokens: 65535, inherits: true },
-  subagent_reviewer: { maxTokens: 65534, deny: ORCHESTRATION_TOOLS },
-  subagent_qa: { maxTokens: 65533, deny: ORCHESTRATION_TOOLS },
+  subagent_reviewer: { maxTokens: 65534, deny: [...ORCHESTRATION_TOOLS, ...NO_WRITE_TOOLS] },
+  subagent_qa: { maxTokens: 65533, deny: [...ORCHESTRATION_TOOLS, ...NO_WRITE_TOOLS] },
   subagent_dev: { maxTokens: 65532, deny: ORCHESTRATION_TOOLS },
   subagent_cross: { maxTokens: 65531, deny: ORCHESTRATION_TOOLS, route: 'cross' },
   subagent_thinker: { maxTokens: 131072, deny: ORCHESTRATION_TOOLS, route: 'thinker' },
