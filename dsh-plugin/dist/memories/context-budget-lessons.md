@@ -93,3 +93,14 @@ python3 /root/kix-context-audit.py <session-dir|log>  # 指定
 ① 新字段会让挂载失败，② 已加载的插件模块不会因文件改动而更新（Node ESM 缓存），
 ③ `ensureStanding` 只在 composition 的 mtime/size 变化时于**下一次新会话**重挂载。
 结论：配置必须先用旧 schema 也认的写法落地，再在新进程里升级。
+
+## 2026-12-04 kixdns 交接门禁：状态复位面与 persona 一致性
+
+- **事故**：kixdns 会话（classic 档，419K 上下文）gate 触发后，turn 8/10/11/13 每个回合的首个普通工具都被拒（`bash`×3 + `wait_agent`×1），每次都得先委派一次才能继续干活；不是死锁，但每回合固定摩擦。同档 persona 还宣称「hard gate 本部署未启用」，而该档实际挂着 gate。
+- **根因（两条）**：
+  1. `turn/start` 把 `handoffSatisfied` 清零、`handoffRequired` 保留 → 超预算会话每回合重新上锁；而**委派并不缩小主线程上下文**，"每回合强制委派"是 treadmill，压力不会因此解除。
+  2. 构建期 persona 改写把默认档（kix-budget 行 disabled）的「未启用」文案，套到了已挂载的 classic 档——模型撞 deny 时世界模型是错的，会把 deny 当故障反复试。
+- **修法**：交接后保持解锁，只在上下文真的降回预算内（compaction/prune）才清账、再次越界才重新上锁；委派工具名族用前缀谓词（`/^subagent(?:_|$)/`）而非手写枚举；persona 与挂载状态加不变量测试（挂载时 persona 不得宣称未启用）。
+- **判据**：gate/限流类机制，**状态复位点（turn/session 边界）是首要复刺面**——改语义前先问"这个状态在哪个边界被清零，清零后还能不能满足"；文案是机制的一部分：persona 描述与实际挂载不一致时，deny 会退化成噪音。
+- **承载层**：persona 文案（`dsh-plugin-dev/build.mjs` 的 PERSONA_EDITS）、gate 语义（`dsh/preset/plugins/kix-budget.js`）、不变量测试（`dsh-plugin-dev/test/package.test.mjs`）。
+- **候选级**：单会话复盘；升级条件 = 再出现一次"状态复位点被漏看"的机制缺陷。
