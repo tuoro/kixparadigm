@@ -4,6 +4,13 @@ kixParadigm 的无缝识图桥，一个独立的 DSH / DSH Desktop 插件（prof
 
 主模型不支持图片时，在输入框粘贴/拖入的图片会被自动调用智谱 **GLM-4.6V** 转成文字描述后再提交，主模型全程只收到纯文本，绕开「模型不支持图片」的拦截。
 
+## 何时需要它
+
+桥只在**主模型被声明为纯文本**时才工作：client 先向 `/api/dsh-vision-bridge/capabilities` 问当前模型的输入模态，`inputModalities` 含 `image`（或未声明）时**原样发图、不转描述**（`client.js` 的 `supportsImages !== false` 分支）。
+
+- 宿主已声明可收图的模型（如 `deepseek-flash`：`inputModalities: ['text','image']`）→ 桥不触发，装了也等于空转；
+- 只有接**纯文本模型**且需要收图时（本地/自建/老模型）才需要本插件，并配置智谱凭据。
+
 ## 安装
 
 ```bash
