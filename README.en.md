@@ -27,6 +27,7 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 > The marketplace accepts `https://github.com/<owner>/<repo>` and `https://github.com/<owner>/<repo>/tree/<branch>/<subdir>` (this plugin lives in `dsh-plugin/`).
 >
 > Updates: the marketplace compares the `version` in this repo's `dsh-plugin/package.json` (release = bump that version and push — no npm publish needed); installs/updates still pin to the commit resolved at that moment. Automatic update checks are off by default; use "Check for updates" on the plugin page — notify only, never auto-install.
+> Supported versions: DSH `^0.2.2-rc.5` (>=0.2.2-rc.5, <0.3.0), verified on DSH Desktop `2.0.24-next`; `engines` in `dsh-plugin/package.json` is the single source.
 >
 > CLI equivalent (optional): `dsh plugin --profile web add <the URL above>`.
 >
