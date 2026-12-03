@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-kixparadigm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "kixParadigm modes for DeepSeek Harness and DSH Desktop: an incentive-driven coding mode, kixpower orchestration, role subagents and mechanical guards",
   "license": "MIT",
   "author": "kix (olicesx)",

@@ -35,7 +35,7 @@ dsh plugin --profile web add https://github.com/tuoro/kixparadigm/tree/main/dsh-
 
 重启 `dsh web` 后在模式列表选择。
 
-> GitHub 安装会固定到当时的 commit，且 Desktop 的「更新」不覆盖 GitHub/本地来源——要更新就重新「添加插件」装一次。想要可被「更新」按钮升级的体验，把本包发布到 npm 后用包名 `dsh-plugin-kixparadigm` 安装即可。
+> 更新：本包版本号在 `dsh-plugin/package.json`；发版 = bump 该版本号后 push，插件市场据此提示「有新版本」（GitHub 来源同样支持，**不需要 npm 发布**）；安装/更新时仍固定到当时解析到的 commit。市场默认关闭「自动检查更新」，可在插件页手动「检查更新」——只提醒，不自动安装。按 npm 包名安装仍可选，仅作为可被自动升级的备选。
 
 ## 可选配置（缺了只影响对应档位，不影响其余）
 
