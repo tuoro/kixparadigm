@@ -1404,6 +1404,30 @@ module.exports = {
       return next()
     })
 
+    // ── approval/request：审批审计 + 可选确定性拒绝（默认 next，不改行为）──
+    // 契约（dsh-user-approval 的 waterfall）：req = { agent, toolName, callId?, reason? }；
+    // 返回 outcome 认领，或 next() 交给默认审批流。policy=never 部署不派发此事件
+    // （宿主直接 rejected），所以这是给 policy=ask 部署的第二道机械层。
+    // 只做机械可判定的短路：命中显式配置的 approvalDenyTools 才返回 'rejected'；
+    // 其余一律 next()，不把聊天内提问改回审批栈（见 DSH-FUSION-MATRIX §1）。
+    ctx.on('approval/request', async (req, next) => {
+      try {
+        const toolName = String((req && req.toolName) || '')
+        if (cfg.approvalAudit !== false) {
+          const agent = req && req.agent
+          const agentId = agent && agent.id ? String(agent.id) : '?'
+          const reason = req && typeof req.reason === 'string' ? req.reason.slice(0, 160) : ''
+          ctx.logger?.info?.(`[kix-guards] approval request: agent=${agentId} tool=${toolName || '?'}${reason ? ` reason=${reason}` : ''}`)
+        }
+        const denyTools = Array.isArray(cfg.approvalDenyTools) ? cfg.approvalDenyTools : []
+        if (denyTools.length > 0 && denyTools.includes(toolName)) {
+          ctx.logger?.warn?.(`[kix-guards] approval denied by approvalDenyTools: tool=${toolName}`)
+          return 'rejected'
+        }
+      } catch { /* fail-open：审批层不因自身异常卡住 */ }
+      return next()
+    })
+
     ctx.on('tools/post-execute', async (exec, result, next) => {
       const callId = exec && exec.callId
       // v12 控制平面提醒 / v15 预算结算 steer：同一投递通道，各自独立 once。

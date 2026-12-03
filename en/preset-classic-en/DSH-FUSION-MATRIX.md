@@ -12,7 +12,7 @@ DSH 的事件面比 VS Code hooks 更完整、更结构化。**kix 插件目前�
 
 | # | VS Code 有用机制 | DSH 原生等价（已查证契约） | kix 现状 | 融合判定 |
 |---|---|---|---|---|
-| 1 | `permissionRequest`（CLI only：权限服务前程序化 allow/deny 短路） | **`approval/request`** waterfall（`ApprovalOutcome`；可短路默认审批流） | ❌ 未接 | ⛔ **不接（机制事实：本部署死代码）**——`dsh-user-approval/lib/index.js` `decide()` 在 `effectivePolicy()==='never'` 时**直接 return `'rejected'`，不派发 waterfall**（danger-full-access 预设 = approval never）；v1.2.11 起确认类门禁已降为软约束，不再走 `ctx.userQuestions.ask()`；只有 policy=ask 的部署 waterfall 才活，届时按 §1 设计再启用 |
+| 1 | `permissionRequest`（CLI only：权限服务前程序化 allow/deny 短路） | **`approval/request`** waterfall（`ApprovalOutcome`；可短路默认审批流） | ✅ **已接（v1.3.24：审计 + 可选 deny 清单，默认 `next()`）** | ✅ **有界融合**：`kix-guards` 监听 `approval/request`，审计每个请求（agent/toolName/reason）；仅 `approvalDenyTools` 显式命中才返回 `'rejected'`，其余 `next()`。policy=never 部署不派发该事件，监听器空转无成本 |
 | 2 | `subagentStart/subagentStop`（agentName matcher；subagentStop 可 block 强制续跑 + modifiedResponse 改写返回） | **`subagent/start` + `subagent/end`** emit（`SubagentRunInfo`/`SubagentRunEndInfo` 含 `lastAssistantMessage`）+ **`tools/post-execute` 对 subagent 工具的 result 改写/block** | ❌ 未接（kix-orchestration 只做 pre-execute 校验，不观察子代理返回） | ✅ **已融合（2026-08-16 v2 返回侧校验 + v3 收尾证据链）**：kix-orchestration 增加 `subagent/end` 监听（QA 返回声明 vs progress 一致性 → steer 提醒）+ `producer_closeout` gate（spec 验收标准在档 / 任务全完成 / 测试变更要求重验，替代 Copilot 的 qa-signoff 深度校验中可机械的部分），48 断言回归通过 |
 | 3 | `errorOccurred`（recoverable 语义） | **`agent/request-error`** waterfall（可返回 `{kind:'retry'}` 接管失败恢复）+ **`agent/error`** emit | ❌ 未接（kix-cost 只在 `agent/request` 做路由探测回退，不做运行时失败恢复） | 🔶 **观察候选，暂不融合**——`agent/request-error` 的 `{kind:'retry'}` 复用 harness 重试策略（同配置重试）；"换厂商重试"需同时改写 `agent.request`，机制较重。按 kix 哲学（规则是负债）：无真实失败恢复证据前不预建；若出现「模型调用失败后恢复不当」实例再按 §3 设计融合 |
 | 4 | `postToolUse` 的 `additionalContext` 注入（kix 的 qa-freshness/auto-update-progress 语义） | **`tools/post-execute` 的 `additionalContexts`** | ⚠️ 部分（kix-orchestration/kix-discipline 已用） | ✅ 已接（无需新增） |
@@ -59,7 +59,7 @@ Event 'approval/request'  (mode: waterfall)
 ### kix 现状
 - v1.2.11 起 `kix-guards.js` 的发布/评论/普通 push 等确认类门禁为软约束，不进入 approval 栈。
 - deny 在 `tools/pre-execute` 直接返回 `{kind:'deny'}`——也**不经过 approval 栈**。
-- **没有任何插件监听 `approval/request`**。
+- v1.3.24 起 `kix-guards` 监听 `approval/request`：审计 + 可选 `approvalDenyTools` 短路（默认 `next()`）。
 
 ### 遗漏了什么（融合价值）
 DSH 的 `approval/request` 是「审批栈的统一入口」。不接它意味着：

@@ -116,6 +116,25 @@ async function softCase(label, name, args) {
   check('pwsh: psql -c "UPDATE users SET admin = 1 WHERE id = 2" → allow（v8 语句级）', await dispatch('pwsh', { command: 'psql -c "UPDATE users SET admin = 1 WHERE id = 2"' }), false)
   check('pwsh: psql -c "ALTER TABLE t ADD c int" → deny', await dispatch('pwsh', { command: 'psql -c "ALTER TABLE t ADD c int"' }), true)
   check('pwsh: psql -c "SELECT 1" → allow', await dispatch('pwsh', { command: 'psql -c "SELECT 1"' }), false)
+
+// ── approval/request（policy=ask 部署的第二道机械层）────────────────────────
+{
+  const approvalCalls = []
+  const approvalCtx = {
+    logger: { info(msg) { approvalCalls.push(['info', msg]) }, warn(msg) { approvalCalls.push(['warn', msg]) }, error() {} },
+    get() { return undefined },
+    on(ev, cb) { (approvalListeners[ev] ||= []).push(cb) },
+  }
+  const approvalListeners = {}
+  plugin.apply(approvalCtx, { approvalDenyTools: ['mcp__github__create_or_update_file'] })
+  const listener = approvalListeners['approval/request'][0]
+  let nexted = 0
+  const next = () => { nexted += 1; return Promise.resolve('unavailable') }
+  assert.equal(await listener({ agent: { id: 'a1' }, toolName: 'bash', reason: 'sandbox' }, next), 'unavailable', '未命中 deny 清单 → next()')
+  assert.equal(nexted, 1)
+  assert.equal(await listener({ agent: { id: 'a1' }, toolName: 'mcp__github__create_or_update_file', reason: 'write main' }, next), 'rejected', '命中 approvalDenyTools → rejected')
+  assert.ok(approvalCalls.some(([level, msg]) => level === 'info' && msg.includes('approval request')), '审批请求被审计')
+}
   check('pwsh: mysql -e "DROP TABLE users" → deny', await dispatch('pwsh', { command: 'mysql -e "DROP TABLE users"' }), true)
   check('pwsh: sqlite3 app.sqlite "SELECT count(*) FROM t" → allow', await dispatch('pwsh', { command: 'sqlite3 app.sqlite "SELECT count(*) FROM t"' }), false)
   // 语句级（v3）：第一条无 WHERE 即拦，即使后续语句有 WHERE

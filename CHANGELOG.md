@@ -22,6 +22,8 @@
 
 - **dev 权威字段保护（有界移植）**：`host/kix-members.js` 在 `tools/pre-execute` 拦 dev 档——（a）整写/覆盖 `progress.md`；（b）`edit` 新内容命中权威字段（`l2_*` / `qa_*` / `ci_pending`，清单与 Copilot `block-dev-authority-edit.ps1` 同源）。残余：`bash`/`pwsh` 内写无法归因（原 hook 用终端命令检测补，误报高，DSH 不接）。插件包版本 `0.2.1 → 0.2.2`，新增回归用例 5 条。
 
+- **审批层第二道机械层（政策条件生效）**：`kix-guards` 新增 `approval/request` 监听——审计每个审批请求（agent / toolName / reason），仅当显式配置 `approvalDenyTools` 命中才返回 `'rejected'`，其余一律 `next()`。policy=never 的部署不派发该事件（自动空转）；policy=ask 部署获得可追溯的审批审计与确定性短路。插件包版本 `0.2.2 → 0.2.3`。
+
 **验证**：`kix-budget.test.js` 136 passed / 0 failed；`kix-guards.test.js` 292 passed / 0 failed；`adapters`+`package` 22 passed；`verify:dist` 128 文件与源一致；四副本（`dsh/preset`、`preset-classic`、`preset-null`、`en/preset-classic-en`）md5 全等；改动 21 个 JS 文件 `node --check` 全绿 + 两个 YAML 解析通过。预存失败已与干净 HEAD 逐项对照：插件套件 `kix-consistency`/`kix-focus`（zh 72/75、en 34/37）、根套件 5 项（sync/runtime-resolve）、`check-dsh-consistency` 7 项（en/bridge 未同步）在 HEAD 上同样失败，本版未新增失败。**独立复核**：subagent_reviewer 只读结算（A/B/C 三主张逐条 PASS + 反证一条，已修复其发现的三处残留）。**未验证项**（诚实清单）：重启后实际加载未实测（插件启动期挂载，需重启宿主）；宿主侧 `agent/disposed listener threw: TypeError ... 'catch'`（`pluginId: include:agent`，本仓零处注册）属宿主问题，另开线。
 
 ## v1.3.23（2026-10-02）融入审计哲学闭环：双源契约判据 / 簇漂移收敛 / 判决补齐（C1-C6 + A 表全落地）

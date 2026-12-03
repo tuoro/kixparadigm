@@ -12,7 +12,7 @@ DSH 的事件面比 VS Code hooks 更完整、更结构化。**kix 插件目前�
 
 | # | VS Code 有用机制 | DSH 原生等价（已查证契约） | kix 现状 | 融合判定 |
 |---|---|---|---|---|
-| 1 | `permissionRequest`（CLI only：权限服务前程序化 allow/deny 短路） | **`approval/request`** waterfall（`ApprovalOutcome`；可短路默认审批流） | ❌ 未接 | ⛔ **不接（机制事实：本部署死代码）**——`dsh-user-approval/lib/index.js` `decide()` 在 `effectivePolicy()==='never'` 时**直接 return `'rejected'`，不派发 waterfall**（danger-full-access 预设 = approval never）；v1.2.11 起确认类门禁已降为软约束，不再走 `ctx.userQuestions.ask()`；只有 policy=ask 的部署 waterfall 才活，届时按 §1 设计再启用 |
+| 1 | `permissionRequest`（CLI only：权限服务前程序化 allow/deny 短路） | **`approval/request`** waterfall（`ApprovalOutcome`；可短路默认审批流） | ✅ **已接（v1.3.24，审计 + 可选 deny 清单；默认 `next()`）** | ✅ **有界融合**：`kix-guards` 监听 `approval/request`——审计每个审批请求（agent/toolName/reason），仅当 `approvalDenyTools` 显式命中才返回 `'rejected'`，其余一律 `next()`；policy=never 部署不派发此事件，等于自动空转（无负债）——`dsh-user-approval/lib/index.js` `decide()` 在 `effectivePolicy()==='never'` 时**直接 return `'rejected'`，不派发 waterfall**（danger-full-access 预设 = approval never）；v1.2.11 起确认类门禁已降为软约束，不再走 `ctx.userQuestions.ask()`；只有 policy=ask 的部署 waterfall 才活，届时按 §1 设计再启用 |
 | 2 | `subagentStart/subagentStop`（agentName matcher；subagentStop 可 block 强制续跑 + modifiedResponse 改写返回） | **`subagent/start` + `subagent/end`** emit（`SubagentRunInfo`/`SubagentRunEndInfo` 含 `lastAssistantMessage`）+ **`tools/post-execute` 对 subagent 工具的 result 改写/block** | ❌ 未接（kix-orchestration 只做 pre-execute 校验，不观察子代理返回） | ✅ **已融合（2026-08-16 v2 返回侧校验 + v3 收尾证据链）**：kix-orchestration 增加 `subagent/end` 监听（QA 返回声明 vs progress 一致性 → steer 提醒）+ `producer_closeout` gate（spec 验收标准在档 / 任务全完成 / 测试变更要求重验，替代 Copilot 的 qa-signoff 深度校验中可机械的部分），48 断言回归通过 |
 | 3 | `errorOccurred`（recoverable 语义） | **`agent/request-error`** waterfall（可返回 `{kind:'retry'}` 接管失败恢复）+ **`agent/error`** emit | ❌ 未接（kix-cost 只在 `agent/request` 做路由探测回退，不做运行时失败恢复） | 🔶 **观察候选，暂不融合**——`agent/request-error` 的 `{kind:'retry'}` 复用 harness 重试策略（同配置重试）；"换厂商重试"需同时改写 `agent.request`，机制较重。按 kix 哲学（规则是负债）：无真实失败恢复证据前不预建；若出现「模型调用失败后恢复不当」实例再按 §3 设计融合 |
 | 4 | `postToolUse` 的 `additionalContext` 注入（kix 的 qa-freshness/auto-update-progress 语义） | **`tools/post-execute` 的 `additionalContexts`** | ⚠️ 部分（kix-orchestration/kix-discipline 已用） | ✅ 已接（无需新增） |
@@ -24,7 +24,7 @@ DSH 的事件面比 VS Code hooks 更完整、更结构化。**kix 插件目前�
 | 10 | matcher 过滤（按 toolName 过滤 hook 触发） | **scope-filtered dispatch + `tools.restrict`/`tools.guard`** | ✅ 已用（kix-focus） | ✅ 已接（且比 matcher 更精确） |
 | 11 | `agentName:` 参数（runSubagent 原生加载 YAML agent：persona/tools/hooks，CEO 零成本换成员；2026-08-17 判研补录） | spawn 工具行 **`persona` 字段**（per-child shadowing；lite 行已用）+ 三跳指令链（persona「DSH 适配」→ prompt 适配注记 → DSH-ADAPTATION §3 → 模型自读 `agents/*.agent.md` 组 prompt） | ⚠️ 半落地：6 个角色文件全量迁移；但 kixpower 团队分派路径**零实地证据**（WSL2 实测 CEO 按属性路由正确选择 ad-hoc 三通道，未走角色路径） | ✅ **已机制化（2026-09-03 role-first 修正）**：qa/dev/reviewer 三个 spawn 工具行常驻，`persona` 字段承载契约快照，人名=契约句柄；职责命中优先专用成员，generic subagent 仅无归属 Explore。审查观察路数与并发由模型按信息缺口自定（不预设人数，多≠好）、每路不同 lens；cross 补厂商独立维度，不替代角色。lite/thinker/vision/fork 仍按需；producer/orchestrator 不建行（规划/协调留主线程）。常驻可见≠全流程跑通，实际成员召回率由 delegation audit 继续记账 |
 
-**本轮结论**：6 个 DSH 原生有而 kix 未接的 VS Code 等效机制中，**真正应融合的只有 #2（subagent/end 返回侧校验 + producer_closeout 收尾证据链，已落地 v2/v3）**；#1 是死代码（policy=never 不派发）、#3/#5 缺实例证据（规则是负债，不预建）、#6/#7 低优先（不干预模型/会话）。**这就是"用 DSH 最佳实践融合"与"机械搬运"的区别**：先查 DSH 部署事实，不把 VS Code 的机制列表照单全收。
+**本轮结论**：6 个 DSH 原生等价机制中，应融合的两项均已落地——**#2**（subagent/end 返回侧校验 + producer_closeout 收尾证据链，v2/v3）；**#1**（`approval/request` 审计 + 可选 deny 清单，v1.3.24，policy=ask 部署生效、policy=never 自动空转）。#3 已由 `kix-route` 接（`agent/request-error` 失败恢复）；#5 缺实例证据、#6/#7 低优先（不干预模型/会话），维持不接。**这就是"用 DSH 最佳实践融合"与"机械搬运"的区别**：先查 DSH 部署事实，不把 VS Code 的机制列表照单全收。
 
 ---
 
@@ -59,7 +59,7 @@ Event 'approval/request'  (mode: waterfall)
 ### kix 现状
 - v1.2.11 起 `kix-guards.js` 的发布/评论/普通 push 等确认类门禁为软约束，不进入 approval 栈。
 - deny 在 `tools/pre-execute` 直接返回 `{kind:'deny'}`——也**不经过 approval 栈**。
-- **没有任何插件监听 `approval/request`**。
+- v1.3.24 起 `kix-guards` 监听 `approval/request`：审计 + 可选 `approvalDenyTools` 短路（默认 `next()`，不改默认审批行为）。
 
 ### 遗漏了什么（融合价值）
 DSH 的 `approval/request` 是「审批栈的统一入口」。不接它意味着：
@@ -72,8 +72,8 @@ DSH 的 `approval/request` 是「审批栈的统一入口」。不接它意味�
 > if (this.effectivePolicy(session) === "never") return "rejected";   // ← 不派发 waterfall
 > const answer = ... waterfall(scopeTarget(this, req.agent), "approval/request", req, ...)
 > ```
-> 本部署 danger-full-access = approval never → `approval/request` **永远不会被派发**，接监听器 = 死代码（负债）。kix 的确认类门禁已降为软约束（v1.2.11，不依赖 approval 栈）。
-> **若未来某部署切 policy=ask**：kix-guards 增加 `approval/request` 监听器，仅对机械可判定的确定性请求短路（如审批请求的 tool 是 `mcp__github__*` 写 main → 返回 `'rejected'`）；无法确定性判定的一律 `next()`。**不**把现有聊天内提问改回 approval 栈。强度默认 `next`：只有显式配置的 deny 清单才短路。
+> policy=never 的部署（如 danger-full-access 预设）不派发 `approval/request`，监听器自然空转；policy=ask 的部署才走 waterfall。kix 的确认类门禁已降为软约束（v1.2.11，不依赖 approval 栈）。
+> **已实现（v1.3.24）**：`kix-guards` 监听 `approval/request`——每个请求写一条审计（agent/toolName/reason）；只有显式配置的 `approvalDenyTools` 命中才返回 `'rejected'`，无法确定性判定的一律 `next()`。**不**把现有聊天内提问改回 approval 栈。
 
 ---
 
