@@ -61,8 +61,9 @@ prompts ✅ superset, instructions ✅ identical. **The only real loss was hook 
 9 Copilot hooks auto-fired; 8 became prompt-only after migration. Fixed: blast-radius →
 kix-guards; validate-handoff core plus bounded validate-qa-signoff / qa-freshness /
 auto-update-progress → kix-orchestration (v3); role boundary → `host/tiers.js` tool-face deny
-off `edit`/`write` for qa and reviewer (v1.3.24, bash/pwsh bypass remains). Still not ported:
-cleanup-qa-session, block-dev-authority-edit path-level check, worktree/SHA/manifest checks (see §2).
+off `edit`/`write` for qa and reviewer (v1.3.24, bash/pwsh bypass remains). block-dev-authority-edit ported in bounded form for the dev tier (whole-file progress.md
+writes and l2_*/qa_* fields denied at tools/pre-execute, v1.3.24). Still not ported:
+cleanup-qa-session, worktree/SHA/manifest checks, and the bash/pwsh write bypass (see §2).
 
 ## Deliberately NOT done (rules-are-liabilities decisions)
 

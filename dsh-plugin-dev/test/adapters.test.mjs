@@ -94,6 +94,21 @@ test('kix-members：persona 段与工具限制登记在子代理自己的 scope'
   assert.equal(calls.restrictions.length, 2, 'fork 与根会话不动')
 })
 
+test('kix-members：dev 档不得整写 progress.md，也不得写 L2/QA 权威字段', async () => {
+  const ctx = fakeCtx()
+  members.apply(ctx, { personas: {} })
+  const pre = ctx.listeners.get('tools/pre-execute')[0]
+  const run = (exec) => pre(exec, () => ({ kind: 'allow' }))
+  const dev = () => fakeAgent({ maxTokens: TIERS.subagent_dev.maxTokens })
+  const qa = () => fakeAgent({ maxTokens: TIERS.subagent_qa.maxTokens })
+
+  assert.equal((await run({ name: 'write', arguments: { file_path: 'docs/sprint-1/progress.md', content: 'x' }, agent: dev() })).kind, 'deny', 'dev 整写 progress.md 被拒')
+  assert.equal((await run({ name: 'edit', arguments: { file_path: 'docs/sprint-1/progress.md', old_string: 'a', new_string: 'l2_verified_sha: abc' }, agent: dev() })).kind, 'deny', 'dev 写权威字段被拒')
+  assert.equal((await run({ name: 'edit', arguments: { file_path: 'docs/sprint-1/progress.md', old_string: '- [ ] a', new_string: '- [x] a' }, agent: dev() })).kind, 'allow', '普通任务状态编辑放行')
+  assert.equal((await run({ name: 'write', arguments: { file_path: 'docs/sprint-1/progress.md', content: 'x' }, agent: qa() })).kind, 'allow', 'qa 不受 dev 规则约束（工具面已禁写）')
+  assert.equal((await run({ name: 'edit', arguments: { file_path: 'src/app.ts', old_string: 'a', new_string: 'l2_verified_sha: x' }, agent: dev() })).kind, 'allow', '非 progress.md 不拦')
+})
+
 const llmWith = (efforts, providers = ['deepseek-official', 'zai-x']) => ({
   listProviders: () => providers.map((id) => ({ id, name: id })),
   listModels: async (provider) => [{ provider, id: 'm', name: 'm', inputModalities: ['text'] }],

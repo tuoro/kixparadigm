@@ -41,7 +41,7 @@
 | 工具调用环绕（超时/重试/度量） | `tools/execute` 事件（waterfall） | around-dispatch |
 | 工具结果观察 | `tools/result` 事件（emit） | 只读观察最终结果 |
 | tools 白名单 | `tools.restrict()` / `tools.guard()` | per-scope allow/deny 过滤，比 Copilot `tools` 字段更精确（按 agent 挂不同门禁） |
-| 文件写入拦截 | `tools.restrict` 的 deny 面 + `fs/write-intent` / `fs/edit-intent` 事件 | 已在**工具面**落地 qa/reviewer 禁 `edit`/`write`（`host/tiers.js`，v1.3.24）；`fs/*-intent` 的 path 级判定（如 dev-authority 禁写 L2 字段）尚未接 |
+| 文件写入拦截 | `tools.restrict` 的 deny 面 + `tools/pre-execute` 路由判定 | qa/reviewer 禁 `edit`/`write`（`host/tiers.js`，v1.3.24）；dev 写 `progress.md` 的权威字段/整写由 `host/kix-members.js` 在 `tools/pre-execute` 拦（v1.3.24）；`bash`/`pwsh` 旁路仍无法归因 |
 | `chat.useCustomAgentHooks` | 无开关——监听器按 scope 挂载即生效（scope-filtered：agent-scoped 监听器只收到该 agent 的调用） | 天然支持"不同角色不同 hook"（producer 禁写源码、QA 禁写业务代码…） |
 
 **hooks/*.ps1 的现状（2026-08-16 更新）**：9 个 Copilot hooks 中，
@@ -49,7 +49,7 @@
 - ✅ **validate-handoff.ps1**（核心通用部分：sprint marker/plan/progress/blocker/QA 完成度）→ `plugins/kix-orchestration.js`（pre-execute + subagent/end + producer_closeout + sleep 提醒 + **v11 plan.md 契约写前校验**，96 断言，v8 QA 完成声明负向语义防误报）
 - ⚠️ **validate-handoff 深度部分**（worktree 登记 / plan_snapshot_sha / l2_gate_manifest_sha256 / stash 基线 / reverify marker）**不移植**——绑定 Copilot 的 runSubagent+agentName 分派格式，DSH 是 prompt 注入，过度移植 = 负债（见 PLUGINIZATION-ROADMAP.md §5 P2 决策）
 - ✅→⚠️ **block-source-edit / block-source-edit-qa** → 已做**工具面级**约束：`host/tiers.js` 给 qa/reviewer 档追加 `edit`/`write` 的 deny（v1.3.24，随 `kix-members` 在 `agent/created` 时 `tools.restrict`）。⚠️ 残余：`bash`/`pwsh` 内写文件（`sed -i`、重定向）无法归因，不是闭环；`block-source-edit-qa` 原放行测试文件，这里选了更强约束（QA 不写任何文件，测试由 dev 改，改测试会触发 closeout 的"测试变更需重验"）
-- ⚠️ **block-dev-authority-edit**（禁写 L2/QA 权威字段）→ 未做：需要 `fs/write-intent`/`fs/edit-intent` 的 path 级判定；受同样的 bash 旁路限制，按"规则是负债"暂不接
+- ✅→⚠️ **block-dev-authority-edit**（禁写 L2/QA 权威字段）→ 已做**有界移植**：`host/kix-members.js` 在 `tools/pre-execute` 拦 dev 档（a）整写/覆盖 `progress.md`；（b）`edit` 新内容命中权威字段（`l2_*` / `qa_*` / `ci_pending`，清单与 Copilot hook 同源）。⚠️ 残余：`bash`/`pwsh` 内写文件无法归因（Copilot 侧用终端命令检测补，误报高，DSH 不接）
 - ✅→有界融合 **validate-qa-signoff / qa-freshness / auto-update-progress** → `plugins/kix-orchestration.js` v3 起已落地：`producer_closeout` 前校验 spec acceptance、`progress.md completed==total`、测试文件自 `l2_verified_sha` 后无变更（替代 reverify marker），以及"返回含完成声明但 progress.md 未同步"的提醒
 - ❌ **cleanup-qa-session** → DSH 子代理完成即销毁，没有 QA 常驻会话可清理，不需要移植
 要把剩余 hooks 变成自动拦截，用 `tools/pre-execute`/`post-execute` 事件监听器重写对应逻辑（JS 版）并挂到 preset 的 agent 层——这是"DSH 原生机械门禁"的正确形态。
@@ -225,10 +225,10 @@ kix 的原始编排假设只有 runSubagent；DSH 提供更结构化的原生能
 | kixpower 脚本/tests/templates | 目录对比 | ✅ 完全一致（templates DSH 还多 `kixpower-workflow.template.md`） |
 | prompts（5 个） | 大小 + 内容 diff（VS Code 用户级目录） | ✅ DSH 是超集（4 个 0 独有词；review 独有 2 通用词非机制） |
 | instructions | 大小对比 | ✅ 一致（DSH 8,017B vs Copilot 7,604B，差异为适配注记） |
-| hooks 自动化（9 个） | 功能映射 | ❌→✅ **失真已大部分补回，残余有清单**：blast-radius→kix-guards；validate-handoff 核心 + validate-qa-signoff/qa-freshness/auto-update-progress 的有界融合→kix-orchestration（v3）；角色边界→`host/tiers.js` 工具面 deny（v1.3.24）。仍未移植：cleanup-qa-session、dev-authority path 级判定、worktree/SHA/manifest 深度校验（见 §2） |
+| hooks 自动化（9 个） | 功能映射 | ❌→✅ **失真已大部分补回，残余有清单**：blast-radius→kix-guards；validate-handoff 核心 + validate-qa-signoff/qa-freshness/auto-update-progress 的有界融合→kix-orchestration（v3）；角色边界→`host/tiers.js` 工具面 deny（v1.3.24）。仍未移植：cleanup-qa-session、worktree/SHA/manifest 深度校验，以及所有机械约束共有的 bash/pwsh 旁路（见 §2） |
 | `~/.claude/` | 目录扫描 | 无 kix 资产（skills 为空 learned 目录；homunculus 空） |
 
-**结论**：文件层面迁移完整（DSH 是超集）；hooks 自动化的失真已大部分补回——`kix-orchestration` 承接 validate-handoff 核心与 QA 证据链/新鲜度/进度同步，`kix-guards` 承接 blast-radius，角色边界由 `host/tiers.js` 在工具面 deny `edit`/`write`（qa/reviewer，v1.3.24）。剩余：`cleanup-qa-session`（无对应会话生命周期）、`block-dev-authority-edit` 的 path 级判定（可用 `fs/*-intent`，未做）、worktree/SHA/manifest 深度校验（绑定 Copilot 分派格式），以及所有机械约束共有的 **bash/pwsh 旁路**。
+**结论**：文件层面迁移完整（DSH 是超集）；hooks 自动化的失真已大部分补回——`kix-orchestration` 承接 validate-handoff 核心与 QA 证据链/新鲜度/进度同步，`kix-guards` 承接 blast-radius，角色边界由 `host/tiers.js` 在工具面 deny `edit`/`write`（qa/reviewer，v1.3.24）。剩余：`cleanup-qa-session`（无对应会话生命周期）、worktree/SHA/manifest 深度校验（绑定 Copilot 分派格式），以及所有机械约束共有的 **bash/pwsh 旁路**（`block-dev-authority-edit` 已做工具面有界移植：整写 progress.md 与 `l2_*`/`qa_*` 字段在 `tools/pre-execute` 被拦）。
 
 ## 7. 已知限制（诚实声明）
 
