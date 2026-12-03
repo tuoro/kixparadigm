@@ -37,6 +37,17 @@ dsh plugin --profile web add https://github.com/tuoro/kixparadigm/tree/main/dsh-
 
 > 更新：本包版本号在 `dsh-plugin/package.json`；发版 = bump 该版本号后 push，插件市场据此提示「有新版本」（GitHub 来源同样支持，**不需要 npm 发布**）；安装/更新时仍固定到当时解析到的 commit。市场默认关闭「自动检查更新」，可在插件页手动「检查更新」——只提醒，不自动安装。按 npm 包名安装仍可选，仅作为可被自动升级的备选。
 
+## 兼容性（支持版本）
+
+| 项 | 支持范围 | 说明 |
+|---|---|---|
+| DSH 宿主（`@deepseek-ai/dsh`） | `^0.2.2-rc.5`（≥ 0.2.2-rc.5 且 < 0.3.0） | 插件市场的 preflight 按 `engines.dsh` 校验；低于该版本会被判不兼容并禁用 |
+| DSH Desktop | `2.0.24-next` 实测通过 | 内置 DSH `0.2.2-rc.5`；e2e 场景 18/18（隔离 `DSH_HOME`） |
+| 可选 peer | `@deepseek-ai/dsh-tool-goal`、`dsh-tool-subagent`：`>=0.2.2-rc.5 <0.3.0-0` | 宿主提供时 `goal` 档与成员分派可用；不提供时对应能力缺席，其余不受影响 |
+| Node.js | ≥ 24 | 纯预构建包，安装时零构建；`engines.node` 以包内声明为准 |
+
+以上版本号以 `dsh-plugin/package.json` 的 `engines` 为唯一事实源，README 不重复维护数值。
+
 ## 可选配置（缺了只影响对应档位，不影响其余）
 
 - **跨厂商复核**（`subagent_cross`）需要至少第二家模型厂商；单厂商部署时该档位派发会明确报错并建议改用同厂商复核。
