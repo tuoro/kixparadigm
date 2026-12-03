@@ -110,7 +110,7 @@ kix 保留自己的认知内容，换的是**承载方式**：从"模型记住�
 |---|---|---|
 | TEAM_CONVENTIONS.md（target_rules/plan.md schema/eval schema/窗口约定） | **部分机制化** | plan.md schema → 插件工具校验（write 前校验 plan 契约）；窗口约定已由 harness compaction 接管 |
 | USAGE_MANUAL.md（完整使用手册） | **保留精简** | 按需加载的手册（真·reference，不进常驻） |
-| hooks/*.ps1（blast-radius 等） | **已机制化** | kix-guards.js 已接管；ps1 降级为参考 |
+| hooks/*.ps1（blast-radius 等） | **已机制化（大部分）** | kix-guards.js 接管 blast-radius；kix-orchestration 承接交接/QA 证据链/新鲜度（v3）；角色边界由 `host/tiers.js` 工具面 deny（v1.3.24）；ps1 降级为参考 |
 | kixpower-workflow.template.md | **保留** | 流程模板（按需） |
 | README.md / 版本表 / legacy notes | **归档** | 移出技能目录，进 docs/ |
 | dsh-capability-map.md | **归档/精简** | 能力地图随插件化自动变化，改为插件清单 |
@@ -186,7 +186,7 @@ agent.cordis.yml（preset）
 5. **决策记录（规则是负债）：不做 orchestrator 44KB→15KB 盲目瘦身**——49 节/18K tokens 是真实执行机制（L2 流程/推进条件/拓扑/Observe/L4），非冗余；且按需加载（不进常驻 token），瘦身收益低于丢失机制的风险。orchestrator 已按需加载的架构本身（路由入口 + 机制细节，SWEzze 思想）已是最优形态
 6. **决策记录（规则是负债）：kix-guards 门禁数据化不做 YAML 规则层**——kix-guards 是全局强制安全基线（5 大门禁/164 断言），硬编码保证一致性、防项目篡改；dsh-permission-rules 的 YAML 面向"项目级自定义规则"，kix 无此真实需求（无现有 rules.yaml 使用），预建 = 负债。若未来出现项目级门禁需求，再加可选覆盖层（基线 + 项目 .dsh/rules.yaml 追加，不替换）
 7. ✅ memories/vscode-copilot-customization.md 标注归档（DSH 侧无执行价值的 Copilot hooks/.agent.md 知识源，保留供 Copilot 分发版参考，DSH 侧已声明忽略）
-8. **P2 补缺（2026-08-16，用户"迁移是否失真"质疑驱动）**：✅ 新建 `plugins/kix-orchestration.js`（25 断言）——把 Copilot 侧 `validate-handoff.ps1` 的**核心通用部分**机制化（sprint marker 一致 / plan+progress 存在 / 无 blocker / QA 完成度），挂 agent.cordis.yml（CN+EN）。这是对"迁移失真"的回应：9 个 Copilot hooks 中 blast-radius→kix-guards、validate-handoff 核心→kix-orchestration，其余按 kix 哲学决策不移植（深度部分绑定 Copilot 分派格式 / 角色边界靠 prompt / DSH 无对应流程）——详见 DSH-ADAPTATION.md §2
+8. **P2 补缺（2026-08-16，用户"迁移是否失真"质疑驱动）**：✅ 新建 `plugins/kix-orchestration.js`（25 断言）——把 Copilot 侧 `validate-handoff.ps1` 的**核心通用部分**机制化（sprint marker 一致 / plan+progress 存在 / 无 blocker / QA 完成度），挂 agent.cordis.yml（CN+EN）。这是对"迁移失真"的回应：9 个 Copilot hooks 中 blast-radius→kix-guards；validate-handoff 核心、validate-qa-signoff/qa-freshness/auto-update-progress 的有界融合→kix-orchestration（v3）；角色边界（block-source-edit / block-source-edit-qa）→`host/tiers.js` 成员档工具面 deny `edit`/`write`（v1.3.24，bash 旁路仍在）。仍未移植：cleanup-qa-session（无对应会话生命周期）、block-dev-authority-edit 的 path 级判定、worktree/SHA/manifest 深度校验——详见 DSH-ADAPTATION.md §2
 9. ⏳ kix-stalled 增强（证据新鲜度 gate）——待 P0 端到端验证后按需
 10. ✅ 验收：npm test 全绿（164+24+57+43+25）；review prompt 命令注入实测不再出现无效路由
 

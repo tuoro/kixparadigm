@@ -17,6 +17,9 @@
 
 - **发布/更新语义修正**：市场对 GitHub 来源的更新判定是「读 `raw.githubusercontent.com/<repo>/HEAD/<subpath>/package.json` 的 `version` 做 semver 比较」，因此**发版 = bump `dsh-plugin/package.json` 的 version 后 push，无需 npm 发布**；原先 README 里「Desktop 的更新不覆盖 GitHub 来源」的说法已改正。插件包版本 `0.1.0 → 0.2.0` 作为本次行为修复的发布标记。市场默认关闭「自动检查更新」（只提醒、不自动安装）。
 
+- **角色边界工具面约束**：`host/tiers.js` 给 qa/reviewer 档追加 `edit`/`write` 的 deny（随 `kix-members` 的 `tools.restrict` 在 `agent/created` 生效，dev 保留编辑、lite 不变）；诚实边界：`bash`/`pwsh` 内写文件无法归因，属工具面约束而非闭环。插件包版本 `0.2.0 → 0.2.1`。
+- **文档状态修正**：`DSH-ADAPTATION`（zh/en）与 `PLUGINIZATION-ROADMAP`（zh/en）里「validate-qa-signoff / qa-freshness / auto-update-progress 未移植」的表述已过时——`kix-orchestration` v3 已有界融合（producer_closeout 证据链 / `l2_verified_sha` 新鲜度 / 完成声明与 progress 同步提醒）；仍未移植项收敛为 cleanup-qa-session、block-dev-authority-edit path 级判定、worktree/SHA/manifest 深度校验。
+
 **验证**：`kix-budget.test.js` 136 passed / 0 failed；`kix-guards.test.js` 292 passed / 0 failed；`adapters`+`package` 22 passed；`verify:dist` 128 文件与源一致；四副本（`dsh/preset`、`preset-classic`、`preset-null`、`en/preset-classic-en`）md5 全等；改动 21 个 JS 文件 `node --check` 全绿 + 两个 YAML 解析通过。预存失败已与干净 HEAD 逐项对照：插件套件 `kix-consistency`/`kix-focus`（zh 72/75、en 34/37）、根套件 5 项（sync/runtime-resolve）、`check-dsh-consistency` 7 项（en/bridge 未同步）在 HEAD 上同样失败，本版未新增失败。**独立复核**：subagent_reviewer 只读结算（A/B/C 三主张逐条 PASS + 反证一条，已修复其发现的三处残留）。**未验证项**（诚实清单）：重启后实际加载未实测（插件启动期挂载，需重启宿主）；宿主侧 `agent/disposed listener threw: TypeError ... 'catch'`（`pluginId: include:agent`，本仓零处注册）属宿主问题，另开线。
 
 ## v1.3.23（2026-10-02）融入审计哲学闭环：双源契约判据 / 簇漂移收敛 / 判决补齐（C1-C6 + A 表全落地）
