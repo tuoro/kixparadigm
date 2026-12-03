@@ -11,9 +11,7 @@
 
 ## 为什么
 
-kix 范式源自 VS Code Copilot 定制实践；研究 DeepSeek Harness（DSH）后发现两者**机制天然适配**：常驻认知 = preset persona、门禁 hooks = `tools/pre-execute` 插件、团队 Agent = subagent 分派、slash 命令 = DSH 原生命令、识图补足 = vision-bridge。完整映射见 [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) 与 [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md)。
-
-本仓库现以 **DSH 插件**形态分发，VSCode 侧不再维护。
+kix 范式与 DeepSeek Harness（DSH）**机制天然适配**：常驻认知 = preset persona、门禁 hooks = `tools/pre-execute` 插件、团队 Agent = subagent 分派、slash 命令 = DSH 原生命令。完整映射见 [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) 与 [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md)。
 
 ## 安装（插件市场填 GitHub 仓库）
 
@@ -32,8 +30,6 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 >
 > 命令行等价（可选）：`dsh plugin --profile web add <上面的地址>`。
 >
-> 识图桥是**独立插件**（源仓 `dsh/vision-bridge/`）：需要视觉补足时，用同一方式单独安装。
-
 ## 两个模式怎么选
 
 默认 `kixparadigm` 是激励面（压缩思考锚点 + 效用准则 + 按需技能货架；无仪式流水线；agents/skills 货架经指针共享 classic（安装时物化））。`kixparadigm-classic` 是全文编曲配套（思考锚点全文 + kixpower 说明书 + agents/instructions）。复杂协作 / 研究范式仍可用 classic；默认档不再把核心哲学砍掉。选择器是任务属性，不是「半价 = 没有脑子」。
@@ -51,7 +47,7 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 | 聚焦 | `kix-focus` | 工具面 85→18 常驻裁剪 + 按需目录与代理执行——渐进披露的运行时形态 |
 | 浏览器 | `kix-browser`（默认激励面常驻；classic 未挂载） | 原生 `browser{action}` 17 动作（open/snapshot/click/type/press/select/hover/导航/等待/截图/上传/多标签/弹窗）——playwright-core 直驱、CDP attach 接管真实浏览器（登录态保留）、会话跨调用持久；替代 MCP 五跳链路。死亡条款：连续一个月真实会话 <2 次则回退按需 |
 | 成本路由 | `kix-cost` · `kix-route` | 子代理思考强度归一化；哨兵模型名 → 运行时可用路由 |
-| 补足 | `kix-commands` · `dsh-vision-bridge` · `kix-stalled` | `/kixpower-*` 原生命令；仅明确无视觉的主模型转描述，多模态模型原生收图；停滞 Sprint 检测（默认激励面已启用、candidate keep；classic yml 仍注释 = opt-in） |
+| 补足 | `kix-commands` · `kix-stalled` | `/kixpower-*` 原生命令；停滞 Sprint 检测（默认激励面已启用、candidate keep；classic yml 仍注释 = opt-in） |
 
 默认激励面提供压缩思考锚点 + 效用准则 + 按需技能 + probe/settle/experience。classic 另提供全文编曲说明书、agents 模板与 instructions。清单以各目录为准。各插件机制与版本演进见 [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

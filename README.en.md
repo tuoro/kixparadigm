@@ -11,9 +11,7 @@
 
 ## Why
 
-The kix paradigm began as a VS Code Copilot customization pack. Studying DeepSeek Harness (DSH) revealed a **natural mechanism fit**: resident cognition = preset persona, guard hooks = `tools/pre-execute` plugins, team agents = subagent dispatch, slash commands = native DSH commands, vision top-up = vision-bridge. Full mapping: [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) and [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md).
-
-This repo now ships as a **DSH plugin**; the VS Code side is no longer maintained.
+The kix paradigm fits DeepSeek Harness (DSH) **by mechanism**: resident cognition = preset persona, guard hooks = `tools/pre-execute` plugins, team agents = subagent dispatch, slash commands = native DSH commands. Full mapping: [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) and [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md).
 
 ## Install (plugin marketplace → GitHub repo)
 
@@ -32,8 +30,6 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 >
 > CLI equivalent (optional): `dsh plugin --profile web add <the URL above>`.
 >
-> The vision bridge is a **separate plugin** (`dsh/vision-bridge/`): install it the same way when you need visual top-up.
-
 ## Choosing a mode
 
 Default `kixparadigm` is the incentive surface (compressed thinking anchors + utility criteria + on-demand skills; no ritual pipeline, no agents tree). `kixparadigm-classic` ships the full orchestration write-up (full anchors + kixpower manuals + agents/instructions). Use classic for complex collaboration / studying the paradigm; default no longer strips the core philosophy. The selector is task attributes, not "half-cost = no brain".
@@ -51,7 +47,7 @@ The table is the paradigm's capability surface. **The default incentive preset i
 | Focus | `kix-focus` | Tool surface 85→18 resident cut + on-demand catalog & proxied execution — progressive disclosure at runtime |
 | Browser | `kix-browser` (resident on the default incentive face; not mounted on classic) | Native `browser{action}` with 17 actions (open/snapshot/click/type/press/select/hover/navigate/wait/screenshot/upload/tabs/dialog) — direct playwright-core, CDP attach takes over your real browser (login state preserved), session persists across calls; replaces the MCP five-hop chain. Death clause: comment the row back to on-demand if real sessions use it <2 times in a month |
 | Cost & routing | `kix-cost` · `kix-route` | Subagent thinking-effort normalization; sentinel model names → runtime-available routes |
-| Top-up | `kix-commands` · `dsh-vision-bridge` · `kix-stalled` | `/kixpower-*` native commands; image descriptions only for confirmed text-only models, native images for multimodal models; stalled-Sprint detection (enabled on the default incentive face, candidate keep; classic yml still commented = opt-in) |
+| Top-up | `kix-commands` · `kix-stalled` | `/kixpower-*` native commands; stalled-Sprint detection (enabled on the default incentive face, candidate keep; classic yml still commented = opt-in) |
 
 The default incentive preset includes compressed thinking anchors + utility criteria + on-demand skills + probe/settle/experience. Classic additionally ships full orchestration manuals, agent templates, and instructions. Directories are authoritative. Per-plugin mechanics and evolution: [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md), [CHANGELOG.md](CHANGELOG.md).
 
