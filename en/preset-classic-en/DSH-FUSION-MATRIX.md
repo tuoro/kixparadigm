@@ -2,7 +2,7 @@
 
 > **定位**：不是把 VS Code hook 语义搬进 DSH（机械迁移），而是**两边对比**，找出「VS Code 实际非常有用的机制」在 DSH 里的**原生等价物**，再按 kix 哲学（规则是负债 / 0% 误报 / 分层 / 限制越少越好 / 补足非限制）决定是否融合。
 > **方法**：DSH 侧事实来自本机安装包源码 + `cordis_inspect_query` 事件目录（`tools/*`、`agent/*`、`subagent/*`、`approval/request`、`fs/*-intent`）；VS Code 侧事实来自 [官方 hooks-reference](https://docs.github.com/en/copilot/reference/hooks-reference)（2026-08 抓取）与本机 copilot-agent 会话日志。
-> **触发**：用户反馈「DSH 同款插件还是少考虑一些基本情况」。上一轮审计（kix-vscode-mechanism-audit.md）证明 VS Code 侧载荷失真；本轮回答「DSH 自己有哪些原生能力没用上」。
+> **触发**：用户反馈「DSH 同款插件还是少考虑一些基本情况」。上一轮审计证明 VS Code 侧载荷失真（记录已随 VSCode 侧退役）；本轮回答「DSH 自己有哪些原生能力没用上」。
 
 ---
 
@@ -170,4 +170,4 @@ Event 'agent/request-error'  (mode: waterfall)
 - DSH 类型契约：`@deepseek-ai/dsh-agent/lib/types/runtime-types.d.ts`（PreStepDecision / RequestErrorAction / SessionStartSource）、`@deepseek-ai/dsh-subagent/lib/types/types.d.ts`（SubagentRunInfo / SubagentRunEndInfo）、`@deepseek-ai/dsh-tools/lib/types/index.d.ts`（PreToolDecision / PostToolDecision / ToolExecutionResult）、`@deepseek-ai/dsh-fs/lib/types/types.d.ts`（FsWriteIntent）
 - VS Code 权威：GitHub [hooks-reference](https://docs.github.com/en/copilot/reference/hooks-reference)（permissionRequest / subagentStart / subagentStop / errorOccurred / postToolUse / 事件表）
 - kix 现状：`dsh/preset/plugins/*.js`（grep `ctx.on('` 得 5 类事件）
-- 上一轮审计：`kix-vscode-mechanism-audit.md`
+- 上一轮审计：记录已随 VSCode 侧退役
