@@ -20,7 +20,6 @@
     "kixparadigm": "bin/kixparadigm.js"
   },
   "files": [
-    "kix-vscode-mechanism-audit.md",
     "bin/",
     "scripts/",
     "dsh/",
@@ -29,9 +28,6 @@
     "instructions/",
     "prompts/",
     "memories/",
-    "INSTALL.md",
-    "install.ps1",
-    "install.sh",
     "README.md",
     "README.en.md",
     "LICENSE"
@@ -53,8 +49,14 @@
   },
   "kixparadigm": {
     "variants": [
-      { "id": "kixparadigm", "dir": "dsh/preset" },
-      { "id": "kixparadigm-classic", "dir": "dsh/preset-classic" }
+      {
+        "id": "kixparadigm",
+        "dir": "dsh/preset"
+      },
+      {
+        "id": "kixparadigm-classic",
+        "dir": "dsh/preset-classic"
+      }
     ]
   },
   "repository": {
@@ -66,4 +68,3 @@
   },
   "homepage": "https://github.com/olicesx/kixparadigm#readme"
 }
-

@@ -6,7 +6,6 @@
 //   kixparadigm install [--preset-only]   一键导入（preset + vision-bridge）
 //   kixparadigm uninstall                 卸载本包安装的全部内容
 //   kixparadigm doctor                    自检安装状态
-//   kixparadigm copilot                   （可选）导入 VS Code Copilot 侧
 //
 // 目标目录遵循 DSH 约定：$DSH_HOME（默认 ~/.dsh）
 //   preset        → $DSH_HOME/.agent-presets/kixparadigm/
@@ -1397,41 +1396,6 @@ function doctor(log) {
   return allOk
 }
 
-function installCopilot(log) {
-  const ps1 = path.join(PKG_ROOT, 'install.ps1')
-  const sh = path.join(PKG_ROOT, 'install.sh')
-  if (process.platform === 'win32' && fs.existsSync(ps1)) {
-    log.step('运行 install.ps1（VS Code Copilot 侧导入）')
-    // 优先 pwsh（7.x）；未安装时回退系统自带 Windows PowerShell 5.1
-    let r = null
-    for (const cmd of ['pwsh', 'powershell']) {
-      r = spawnSync(cmd, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1], { stdio: 'inherit' })
-      if (!(r.error && r.error.code === 'ENOENT')) break
-      log.warn(`${cmd} 不可用，尝试下一个可用 shell`)
-    }
-    if (r && r.error && r.error.code === 'ENOENT') {
-      log.warn('未找到 pwsh / powershell（install.ps1 需要其中之一）')
-      process.exitCode = 1
-    } else if (r.status !== 0) {
-      log.warn(`install.ps1 退出码 ${r.status}`)
-      process.exitCode = r.status ?? 1
-    }
-  } else if (fs.existsSync(sh)) {
-    log.step('运行 install.sh（VS Code Copilot 侧导入）')
-    const r = spawnSync('bash', [sh], { stdio: 'inherit' })
-    if (r.error && r.error.code === 'ENOENT') {
-      log.warn('未找到 bash（install.sh 需要 bash，可安装 bash 后重试）')
-      process.exitCode = 1
-    } else if (r.status !== 0) {
-      log.warn(`install.sh 退出码 ${r.status}`)
-      process.exitCode = r.status ?? 1
-    }
-  } else {
-    log.warn('未找到 install.ps1 / install.sh')
-    process.exitCode = 1
-  }
-}
-
 function cli(argv) {
   const args = argv || []
   const quiet = args.includes('--quiet') || args.includes('-q')
@@ -1446,7 +1410,6 @@ function cli(argv) {
   kixparadigm install [--preset-only]  安装全部 preset 变体 + vision-bridge（默认；npm 安装时自动执行）
   kixparadigm uninstall                卸载全部安装内容
   kixparadigm doctor                   自检安装状态
-  kixparadigm copilot                  导入 VS Code Copilot 侧（可选）
   kixparadigm --version
 目标目录: $DSH_HOME（默认 ~/.dsh）
 0.1.7/master: 解析 KIX_DSH_PREFIX（安装根、dsh 包目录或 lib/bin.js），否则用 PATH 上的 dsh。按 Node 的解析找到 registry 后先打压缩/会话补丁，成功后才写 profile 声明。没有 registry 只复制目录。
@@ -1472,7 +1435,6 @@ function cli(argv) {
       }
       case 'uninstall': uninstall(log); break
       case 'doctor': process.exitCode = doctor(log) ? 0 : 1; break
-      case 'copilot': installCopilot(log); break
       default:
         log.warn(`未知命令: ${cmd}（见 kixparadigm --help）`)
         process.exitCode = 1

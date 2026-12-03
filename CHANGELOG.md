@@ -13,6 +13,8 @@
 - **kix-guards 冷启动预算 warn 降噪**：仅"有 sprint 文档但缺 `blast_radius.commit_budget`"才 warn（实测普通 PR 流仓库同一小时 5 条噪音）；空 `progress.md` 不再因 falsy 静默漏报。
 - **`dsh-plugin/docs/porting.md`** 对应行更新（原文写的是已删除的构建期补丁）。
 
+- **VSCode 适配移除**：删除 `install.ps1` / `install.sh` / `INSTALL.md` / `kix-vscode-mechanism-audit.md` / `memories/vscode-copilot-customization.md` 与安装器的 `copilot` 子命令；zh/en README 的安装路径改为「DSH Desktop 插件市场填 GitHub 仓库/子目录」，npm 包与 CLI 保留但不再作为推荐路径宣传。
+
 **验证**：`kix-budget.test.js` 136 passed / 0 failed；`kix-guards.test.js` 292 passed / 0 failed；`adapters`+`package` 22 passed；`verify:dist` 128 文件与源一致；四副本（`dsh/preset`、`preset-classic`、`preset-null`、`en/preset-classic-en`）md5 全等；改动 21 个 JS 文件 `node --check` 全绿 + 两个 YAML 解析通过。预存失败已与干净 HEAD 逐项对照：插件套件 `kix-consistency`/`kix-focus`（zh 72/75、en 34/37）、根套件 5 项（sync/runtime-resolve）、`check-dsh-consistency` 7 项（en/bridge 未同步）在 HEAD 上同样失败，本版未新增失败。**独立复核**：subagent_reviewer 只读结算（A/B/C 三主张逐条 PASS + 反证一条，已修复其发现的三处残留）。**未验证项**（诚实清单）：重启后实际加载未实测（插件启动期挂载，需重启宿主）；宿主侧 `agent/disposed listener threw: TypeError ... 'catch'`（`pluginId: include:agent`，本仓零处注册）属宿主问题，另开线。
 
 ## v1.3.23（2026-10-02）融入审计哲学闭环：双源契约判据 / 簇漂移收敛 / 判决补齐（C1-C6 + A 表全落地）

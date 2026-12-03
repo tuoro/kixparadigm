@@ -1,9 +1,8 @@
 # kixparadigm
 
-> **AI 自编排最小范式（认知层常驻）× 多智能体编排 × 编码 Agent 预设** — 一个仓库装下 kix 全家桶，`npm` 一键导入 DeepSeek Harness，脚本导入 VS Code Copilot。
+> **AI 自编排最小范式（认知层常驻）× 多智能体编排 × 编码 Agent 预设** — 一个仓库装下 kix 全家桶；在 DSH Desktop 插件市场填 GitHub 仓库地址即可安装。
 
 [![CI](https://github.com/olicesx/kixparadigm/actions/workflows/ci.yml/badge.svg)](https://github.com/olicesx/kixparadigm/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/kixparadigm)](https://www.npmjs.com/package/kixparadigm)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 > **🌍 English:** [README.en.md](README.en.md) · **中文:** 本文件
@@ -12,34 +11,32 @@
 
 ## 为什么
 
-kix 范式原是 VS Code Copilot 定制包。研究 DeepSeek Harness（DSH）后发现两者**机制天然适配**：常驻认知 = preset persona、门禁 hooks = `tools/pre-execute` 插件、团队 Agent = subagent 分派、slash 命令 = DSH 原生命令、识图补足 = vision-bridge。完整映射见 [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) 与 [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md)。
+kix 范式源自 VS Code Copilot 定制实践；研究 DeepSeek Harness（DSH）后发现两者**机制天然适配**：常驻认知 = preset persona、门禁 hooks = `tools/pre-execute` 插件、团队 Agent = subagent 分派、slash 命令 = DSH 原生命令、识图补足 = vision-bridge。完整映射见 [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) 与 [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md)。
 
-适配带来一个现实转变：范式从「一个人本机的 Copilot 定制」变成「一条命令可复现的公开资产」——这是本仓库开源的契机。
+本仓库现以 **DSH 插件**形态分发，VSCode 侧不再维护。
 
-## 快速开始（DSH，推荐）
+## 安装（插件市场填 GitHub 仓库）
 
-```bash
-npm i -g kixparadigm     # 同时安装默认模式 kixparadigm + 经典模式 kixparadigm-classic + vision-bridge；重启 dsh web 后在模式列表选择
-npx kixparadigm install  # 不全局安装
-npm i -g kixparadigm-en  # 英文经典模式 kixparadigm-classic-en（独立包）
+1. 打开 DSH Desktop 的插件页 →「添加插件」；
+2. 粘贴本仓库的插件子目录地址：
+
+```
+https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 ```
 
-> v1.3.4 起 `npm i -g kixparadigm` 会把两个变体都装进 `~/.dsh/.agent-presets/`。消融对照 `kixparadigm-null` 不随 npm 安装。
+3. 点「安装」→「立即启用」，在新会话的模式选择器里选 `kixParadigm` 或 `kixParadigm 经典`，无需重启。
+
+> 市场接受 `https://github.com/<owner>/<repo>` 与 `https://github.com/<owner>/<repo>/tree/<分支>/<子目录>` 两种地址（本插件在 `dsh-plugin/` 子目录）。
 >
-> **先选对模式**：默认 `kixparadigm` 是激励面（压缩思考锚点 + 效用准则 + 按需技能货架；无仪式流水线；agents/skills 货架经指针共享 classic（安装时物化））。`kixparadigm-classic` 是全文编曲配套（思考锚点全文 + kixpower 说明书 + agents/instructions）。复杂协作 / 研究范式仍可用 classic；默认档不再把核心哲学砍掉。选择器是任务属性，不是「半价 = 没有脑子」。
+> GitHub 来源会固定到安装当时的 commit；Desktop 的「更新」不覆盖 GitHub 来源——升级就重新「添加插件」装一次。
+>
+> 命令行等价（可选）：`dsh plugin --profile web add <上面的地址>`。
+>
+> 识图桥是**独立插件**（源仓 `dsh/vision-bridge/`）：需要视觉补足时，用同一方式单独安装。
 
-自定义 DSH 目录（`DSH_HOME`）、`--preset-only`、运维命令（`doctor` / `uninstall` / `copilot`）见 [dsh/README-DSH.md](dsh/README-DSH.md)。
+## 两个模式怎么选
 
-## 快速开始（VS Code Copilot）
-
-```bash
-# Windows
-.\install.ps1
-# macOS / Linux
-chmod +x install.sh && ./install.sh
-```
-
-详见 [INSTALL.md](INSTALL.md)。装完 `/kixpower-new` 开始。
+默认 `kixparadigm` 是激励面（压缩思考锚点 + 效用准则 + 按需技能货架；无仪式流水线；agents/skills 货架经指针共享 classic（安装时物化））。`kixparadigm-classic` 是全文编曲配套（思考锚点全文 + kixpower 说明书 + agents/instructions）。复杂协作 / 研究范式仍可用 classic；默认档不再把核心哲学砍掉。选择器是任务属性，不是「半价 = 没有脑子」。
 
 ## 这是什么：两层 + 插件地板
 
@@ -62,21 +59,23 @@ chmod +x install.sh && ./install.sh
 
 ```
 kixparadigm/
-├── dsh/preset/        ← 默认激励面：persona/插件 + skills/agents 目录指针（安装时物化）；适配文档在 classic
-├── en/                ← 英文版（独立 npm 包 kixparadigm-en，与中文包同步发版）
-├── skills/ agents/ prompts/ memories/ instructions/   ← VS Code Copilot 分发版（7 技能子集）
-├── bin/ scripts/      ← CLI 与安装/验证/一致性守护脚本
-└── install.ps1 / install.sh / INSTALL.md / CHANGELOG.md
+├── dsh-plugin/        ← 插件包（市场安装入口；dist/ 随仓库提交，装时零构建）
+├── dsh-plugin-dev/    ← 构建与测试工具（不随包分发）
+├── dsh/preset/        ← 默认激励面事实源：persona/插件；适配文档在 classic
+├── en/                ← 英文版（插件包镜像 + 英文 preset）
+├── agents/ prompts/ skills/ memories/ instructions/   ← preset 资源（角色 body、/kixpower-* 命令、技能货架、方法论记忆）
+├── bin/ scripts/      ← CLI 与安装/验证/一致性守护脚本（开发通道）
+└── CHANGELOG.md
 ```
 
-> **唯一事实源约定**：`dsh/preset/` 是事实源，`~/.dsh/.agent-presets/kixparadigm/` 只是安装副本（维护 = 改 preset 后跑 `scripts/sync-dsh-preset.ps1 -Force`）；DSH 0.2.0+ 还会从同一份源物化 `~/.dsh/profiles/kix-presets/<id>/`——0.2.0 的 preset 正文必须落在 profiles 树内的真实目录，否则宿主只为 profiles 树内的导入者装 `@deepseek-ai/*` 解析拦截层，正文会被静默禁用（见 [dsh/README-DSH.md](dsh/README-DSH.md)）。根目录 `skills/` 等是 Copilot 分发版，与 DSH 版刻意不同，不互相覆盖。
+> **唯一事实源约定**：`dsh/preset/` 是事实源，`~/.dsh/.agent-presets/kixparadigm/` 只是安装副本（维护 = 改 preset 后跑 `scripts/sync-dsh-preset.ps1 -Force`）；DSH 0.2.0+ 还会从同一份源物化 `~/.dsh/profiles/kix-presets/<id>/`——0.2.0 的 preset 正文必须落在 profiles 树内的真实目录，否则宿主只为 profiles 树内的导入者装 `@deepseek-ai/*` 解析拦截层，正文会被静默禁用（见 [dsh/README-DSH.md](dsh/README-DSH.md)）。根目录 `skills/` 等是 preset 资源目录（`dsh/preset/` 内有指向副本），两处刻意不同，不互相覆盖。
 
 ## 开发与验证
 
 ```bash
 npm test                                    # 一致性守护 + 全插件回归（计数由测试输出自报，不在本文档维护）
 node scripts/check-dsh-consistency.cjs      # persona 预算/分发镜像/双语一致性守护
-kixparadigm doctor                          # 安装状态自检
+node dsh-plugin-dev/test/e2e/run.mjs <运行时目录>   # 真实宿主安装 + 场景回归（用法见 dsh-plugin-dev/test/e2e/run.mjs）
 ```
 
 ## License

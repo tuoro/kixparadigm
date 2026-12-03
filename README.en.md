@@ -1,9 +1,8 @@
 # kixparadigm
 
-> **Minimal self-orchestration paradigm (resident cognition) × multi-agent orchestration × coding agent presets** — the full kix stack in one repo: one-command import into DeepSeek Harness, scripted import into VS Code Copilot.
+> **Minimal self-orchestration paradigm (resident cognition) × multi-agent orchestration × coding agent presets** — the full kix stack in one repo; install it from the DSH Desktop plugin marketplace by pasting this repo's GitHub URL.
 
 [![CI](https://github.com/olicesx/kixparadigm/actions/workflows/ci.yml/badge.svg)](https://github.com/olicesx/kixparadigm/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/kixparadigm-en)](https://www.npmjs.com/package/kixparadigm-en)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 > **🌍 English:** this file · **中文:** [README.md](README.md)
@@ -14,32 +13,30 @@
 
 The kix paradigm began as a VS Code Copilot customization pack. Studying DeepSeek Harness (DSH) revealed a **natural mechanism fit**: resident cognition = preset persona, guard hooks = `tools/pre-execute` plugins, team agents = subagent dispatch, slash commands = native DSH commands, vision top-up = vision-bridge. Full mapping: [DSH-ADAPTATION.md](dsh/preset-classic/DSH-ADAPTATION.md) and [DSH-FUSION-MATRIX.md](dsh/preset-classic/DSH-FUSION-MATRIX.md).
 
-The fit turns the paradigm from "one person's local Copilot customization" into "a reproducible public asset installable in one command" — that is why this repo is open source.
+This repo now ships as a **DSH plugin**; the VS Code side is no longer maintained.
 
-## Quick start (DSH, recommended)
+## Install (plugin marketplace → GitHub repo)
 
-```bash
-npm i -g kixparadigm     # installs both default kixparadigm and classic kixparadigm-classic + vision-bridge; restart dsh web and pick a mode
-npx kixparadigm install  # no global install
-npm i -g kixparadigm-en  # English classic mode kixparadigm-classic-en (separate package)
+1. Open DSH Desktop → Plugins → "Add plugin".
+2. Paste this repo's plugin subdirectory URL:
+
+```
+https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 ```
 
-> From v1.3.4 `npm i -g kixparadigm` installs both variants under `~/.dsh/.agent-presets/`. The ablation control `kixparadigm-null` is not installed by npm.
+3. Click Install → Enable, then pick `kixParadigm` or `kixParadigm Classic` in a new session's mode selector. No restart needed.
+
+> The marketplace accepts `https://github.com/<owner>/<repo>` and `https://github.com/<owner>/<repo>/tree/<branch>/<subdir>` (this plugin lives in `dsh-plugin/`).
 >
-> **Pick the mode first.** Default `kixparadigm` is the incentive surface (compressed thinking anchors + utility criteria + on-demand skills; no ritual pipeline, no agents tree). `kixparadigm-classic` ships the full orchestration write-up (full anchors + kixpower manuals + agents/instructions). Use classic for complex collaboration / studying the paradigm; default no longer strips the core philosophy. The selector is task attributes, not "half-cost = no brain".
+> GitHub sources pin to the commit at install time; Desktop's "Update" does not cover GitHub sources — re-add the plugin to upgrade.
+>
+> CLI equivalent (optional): `dsh plugin --profile web add <the URL above>`.
+>
+> The vision bridge is a **separate plugin** (`dsh/vision-bridge/`): install it the same way when you need visual top-up.
 
-Custom DSH dir (`DSH_HOME`), `--preset-only`, ops commands (`doctor` / `uninstall` / `copilot`): see [dsh/README-DSH.md](dsh/README-DSH.md).
+## Choosing a mode
 
-## Quick start (VS Code Copilot)
-
-```bash
-# Windows
-.\install.ps1
-# macOS / Linux
-chmod +x install.sh && ./install.sh
-```
-
-See [INSTALL.md](INSTALL.md). Start with `/kixpower-new`.
+Default `kixparadigm` is the incentive surface (compressed thinking anchors + utility criteria + on-demand skills; no ritual pipeline, no agents tree). `kixparadigm-classic` ships the full orchestration write-up (full anchors + kixpower manuals + agents/instructions). Use classic for complex collaboration / studying the paradigm; default no longer strips the core philosophy. The selector is task attributes, not "half-cost = no brain".
 
 ## What this is: two layers + plugin floor
 
@@ -62,21 +59,23 @@ The default incentive preset includes compressed thinking anchors + utility crit
 
 ```
 kixparadigm/
-├── dsh/preset/        ← default incentive face: persona/plugins/skills pointer; adaptation docs and agents live in classic
-├── en/                ← English edition (separate npm package kixparadigm-en, released in sync with CN)
-├── skills/ agents/ prompts/ memories/ instructions/   ← VS Code Copilot distribution (7-skill subset)
-├── bin/ scripts/      ← CLI and install/verify/consistency-guard scripts
-└── install.ps1 / install.sh / INSTALL.md / CHANGELOG.md
+├── dsh-plugin/        ← plugin package (marketplace entry; dist/ committed, zero build on install)
+├── dsh-plugin-dev/    ← build & test tooling (not shipped)
+├── dsh/preset/        ← default incentive face source: persona/plugins; adaptation docs live in classic
+├── en/                ← English edition (plugin mirror + English preset)
+├── agents/ prompts/ skills/ memories/ instructions/   ← preset resources (role bodies, /kixpower-* commands, skills shelf, methodology memories)
+├── bin/ scripts/      ← CLI and install/verify/consistency-guard scripts (dev channel)
+└── CHANGELOG.md
 ```
 
-> **Source-of-truth convention**: `dsh/preset/` is the source of truth; `~/.dsh/.agent-presets/kixparadigm/` is only an installed copy (maintain = edit preset, then run `scripts/sync-dsh-preset.ps1 -Force`); root `skills/` etc. are the Copilot distribution, deliberately different from the DSH edition — do not overwrite either way.
+> **Source-of-truth convention**: `dsh/preset/` is the source of truth; `~/.dsh/.agent-presets/kixparadigm/` is only an installed copy (maintain = edit preset, then run `scripts/sync-dsh-preset.ps1 -Force`); root `skills/` etc. are preset resources (`dsh/preset/` holds pointer copies), deliberately different — do not overwrite either way.
 
 ## Development & verification
 
 ```bash
 npm test                                    # consistency guard + full plugin regression (counts self-reported by test output, not maintained in this doc)
 node scripts/check-dsh-consistency.cjs      # persona budget/distribution mirrors/bilingual consistency guard
-kixparadigm doctor                          # install self-check
+node dsh-plugin-dev/test/e2e/run.mjs <runtime-dir>   # real host install + scenario regression (see dsh-plugin-dev/test/e2e/run.mjs)
 ```
 
 ## License

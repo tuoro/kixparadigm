@@ -110,7 +110,7 @@ A2 优化 gate-OFF 死路径、A3/A5/B1/B2 全为 no-op（已最优/无目标/�
 
 > 存档说明：v1-v3.9 原件为本机历史快照（kixpower-bundle，2026-07-28，未随仓库分发）。2026-08-17 机制级对照确认并发策略全家族（8 场景/DAG 路由/worktree/Partition/Synthesis/失败传播/race 防护）在 DSH preset 完整存活，唯 token 节省估算表曾被裁剪（已回灌 §6.1）。
 
-## 6. VS Code 机制实证（2026-08-01；2026-08-16 审计修正，详见 kix-vscode-mechanism-audit.md）
+## 6. VS Code 机制实证（2026-08-01；2026-08-16 审计修正（记录已随 VSCode 侧退役））
 
 - ~~hook 输入顶层字段 **snake_case**（`tool_name`/`tool_input`/`hook_event_name`/`cwd`）~~ → **2026-08-16 修正**：载荷格式由配置事件名大小写选择（PascalCase=snake_case / camelCase=camelCase）；本机 copilot-agent 1.0.70+ 实测 preToolUse 是 `toolCalls:[{id,name,args}]` 数组（args 为 JSON 字符串），按 snake_case 写的 ps1 hook 对真实载荷**静默放行**（实测 exit 0）
 - ~~agent hooks 需 `chat.useCustomAgentHooks: true`~~ → 仍成立；补充：运行时工具名为 `powershell`/`bash`/`edit`/`create`/`view`/`grep`/`glob`/`ask_user`/`task`/`web_fetch`（旧扩展名 `run_in_terminal`/`replace_string_in_file` 等已不存在）；GitHub MCP 工具名是 `GitHub-*` 前缀；退出码语义（preToolUse 下 2=deny、非零=fail-closed、超时=fail-open）与旧认知不同

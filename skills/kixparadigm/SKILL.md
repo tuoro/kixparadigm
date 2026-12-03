@@ -121,7 +121,7 @@ kixParadigm 革新了**怎么思考**（自由推理 + 并发验证），但**�
 
 ## VS Code 机制对齐（2026-08-16 审计修正）
 
-> 本范式运行在 VS Code Copilot 上，机制对齐决定设计是否真实生效。以下机制事实经 2026-08-16 审计（对照本机 copilot-agent 运行时会话日志 + [GitHub 官方 hooks-reference](https://docs.github.com/en/copilot/reference/hooks-reference) + awesome-copilot 参考实现）修正，详见 [`kix-vscode-mechanism-audit.md`](../../kix-vscode-mechanism-audit.md)。
+> 本范式运行在 VS Code Copilot 上，机制对齐决定设计是否真实生效。以下机制事实经 2026-08-16 审计（对照本机 copilot-agent 运行时会话日志 + [GitHub 官方 hooks-reference](https://docs.github.com/en/copilot/reference/hooks-reference) + awesome-copilot 参考实现）修正；记录已随 VSCode 侧退役。
 
 ### Hook 载荷双格式（生死项 — 2026-08-16 修正）
 
