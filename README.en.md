@@ -29,7 +29,9 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 > Updates: the marketplace compares the `version` in this repo's `dsh-plugin/package.json` (release = bump that version and push — no npm publish needed); installs/updates still pin to the commit resolved at that moment. Automatic update checks are off by default; use "Check for updates" on the plugin page — notify only, never auto-install.
 > Supported versions: DSH `^0.2.2-rc.5` (>=0.2.2-rc.5, <0.3.0), verified on DSH Desktop `2.0.24-next`; `engines` in `dsh-plugin/package.json` is the single source.
 >
-> CLI equivalent (optional): `dsh plugin --profile web add <the URL above>`.
+> CLI equivalent (optional): `dsh plugin --profile web add "github:tuoro/kixparadigm#path:/dsh-plugin"`.
+>
+> Two verified pitfalls (2026-12-06, DSH 0.2.2-rc.5 + pnpm 11): (1) pasting the `/tree/main/dsh-plugin` URL into the CLI resolves to the **repo-root package** `kixparadigm` (which has a postinstall) rather than the plugin — use the `#path:` form above; (2) GitHub sources hit `ERR_PNPM_IGNORED_BUILDS` under pnpm 11, so add the exact key the error prints to that profile's `pnpm-workspace.yaml` as an **object** (`allowBuilds: { "<pkg@tarball URL>": true }`) and retry. The marketplace handles both steps for you, which is why installing from there is recommended.
 >
 ## Choosing a mode
 

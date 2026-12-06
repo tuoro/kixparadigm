@@ -38,7 +38,7 @@
 
 ## 验证
 
-开发工具在 `dsh-plugin-dev/`（`dsh-plugin/` 本身是纯预构建发布包，无 scripts/devDeps，以免 GitHub codeload 安装触发 pnpm 的构建授权闸）。
+开发工具在 `dsh-plugin-dev/`（`dsh-plugin/` 本身是纯预构建发布包，无 scripts/devDeps）。注意（2026-12-06 实测）：**没有 scripts 也不能免掉 pnpm 11 的构建授权闸**——git 来源的依赖一律要 `allowBuilds` 白名单；CLI 用 `github:owner/repo#path:/子目录` 形态，直接贴 `/tree/…` 地址会被解析成仓库根包。
 
 - `dev/test/adapters.test.mjs`：`host/` 各适配层的单元测试（mock ctx）。
 - `dev/test/package.test.mjs`：产物自检（patch 结构、无宿主已移除键、市场 `safeBundlePatch` 兼容、**纯预构建：无 scripts/devDeps**、展示元数据、memory 与默认档一致）。

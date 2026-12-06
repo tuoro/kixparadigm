@@ -30,7 +30,7 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 **命令行 DSH**：
 
 ```bash
-dsh plugin --profile web add https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
+dsh plugin --profile web add "github:tuoro/kixparadigm#path:/dsh-plugin"
 ```
 
 重启 `dsh web` 后在模式列表选择。
