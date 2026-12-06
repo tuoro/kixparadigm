@@ -32,6 +32,10 @@ const GUARD_DENY_MARK = 'BLAST RADIUS'
 const BUDGET_GATE_MARK = 'kix-budget gate'
 const BUDGET_PRUNE_MARK = 'eager prune landed'
 const KIX_TOOLS = new Set(['probe', 'browser', 'experience'])
+// 自我污染（2026-12-06 falsifier 实证）：审计脚本自己的调用与输出会出现在会话里
+// （tool/call 的参数、tool/result 的输出），把它们算成证据会让计数随"跑了几次审计"上涨。
+// 任何含该标记的记录一律跳过。
+const SELF_MARK = 'claims.cjs'
 const WATCHED_PLUGINS = [
   'kix-guards', 'kix-orchestration', 'kix-budget', 'kix-discipline', 'kix-focus',
   'kix-consistency', 'kix-cost', 'kix-route', 'kix-settle', 'kix-signal',
@@ -89,7 +93,7 @@ const result = {
   generatedAt: new Date().toISOString(),
   dshHome: DSH_HOME,
   zstd: hasBuiltin ? 'node-builtin' : hasCli ? 'cli' : 'unavailable',
-  sessions: { total: 0, byDepth: {}, byWorkspace: {}, skipped: 0 },
+  sessions: { total: 0, byDepth: {}, byWorkspace: {}, skipped: 0, measured: false },
   preset: {
     // 权威：运行期选择事件
     selected: {},
@@ -98,13 +102,16 @@ const result = {
     headerIsUnreliable: true,
   },
   tools: { calls: 0, kixCalls: 0, byName: {} },
-  guards: { denials: 0, mentions: 0 },
-  budget: { gateDenials: 0, prunes: 0 },
+  guards: { denials: 0, mentions: 0, measured: false },
+  budget: { gateDenials: 0, prunes: 0, measured: false },
   plugins: {},
 }
 
 const files = listSessionFiles()
 const seenSession = new Set()
+const seenCall = new Set()
+const seenSelected = new Set()
+const seenPruneAt = new Set()
 for (const { workspace, file } of files) {
   const raw = readSession(file)
   if (raw === null) { result.sessions.skipped += 1; continue }
@@ -120,7 +127,7 @@ for (const { workspace, file } of files) {
     if (type === 'session') {
       // 注意：session 头字段在记录顶层（不在 data 里）。早期版本读 data 会全部读成 none。
       depth = Number(rec.delegationDepth) || 0
-      const key = String(rec.id || rec.version || Math.random())
+      const key = String(rec.id || file)
       if (!seenSession.has(key)) {
         seenSession.add(key)
         const p = rec.agentPreset || '(none)'
@@ -130,8 +137,17 @@ for (const { workspace, file } of files) {
       }
     } else if (type === 'agent-preset/selected') {
       const p = data.agentPreset || '(none)'
-      result.preset.selected[p] = (result.preset.selected[p] || 0) + 1
+      const key = `${file}|${p}`
+      if (!seenSelected.has(key)) {
+        seenSelected.add(key)
+        result.preset.selected[p] = (result.preset.selected[p] || 0) + 1
+      }
     } else if (type === 'tool/call') {
+      const callId = data.callId
+      if (callId !== undefined) {
+        if (seenCall.has(callId)) continue
+        seenCall.add(callId)
+      }
       result.tools.calls += 1
       const name = String(data.name || '')
       if (name) result.tools.byName[name] = (result.tools.byName[name] || 0) + 1
@@ -139,7 +155,7 @@ for (const { workspace, file } of files) {
     } else if (type === 'tool/result') {
       const message = data.message || {}
       const text = textOfMessage(data)
-      if (!text) continue
+      if (!text || text.includes(SELF_MARK)) continue
       const isError = message.isError === true
       // 口径：只有 isError 的结果才算「拒绝」；正文引用只计入 mentions。
       if (text.includes(GUARD_DENY_MARK)) {
@@ -150,7 +166,7 @@ for (const { workspace, file } of files) {
     } else if (type === 'user/message') {
       // 子代理回流也算「正文提及」，不参与拒绝计数。
       const text = textOfMessage(data)
-      if (text.includes(GUARD_DENY_MARK)) result.guards.mentions += 1
+      if (text && !text.includes(SELF_MARK) && text.includes(GUARD_DENY_MARK)) result.guards.mentions += 1
     }
   }
 }
@@ -163,7 +179,17 @@ try {
     logText += fs.readFileSync(path.join(LOGS, name), 'utf8') + '\n'
   }
 } catch { /* 无日志目录 */ }
-result.budget.prunes = (logText.match(new RegExp(BUDGET_PRUNE_MARK, 'g')) || []).length
+// 日志双序列化（falsifier 实证）：同一事件在 .log（纯文本）与按日 .jsonl 各写一遍。
+// 按时间戳去重，否则会被放大约 2%。
+for (const line of logText.split('\n')) {
+  if (!line.includes(BUDGET_PRUNE_MARK)) continue
+  const at = /(\d{4}-\d{2}-\d{2}T[\d:.]+Z)/.exec(line)
+  seenPruneAt.add(at ? at[1] : line.trim())
+}
+result.budget.prunes = seenPruneAt.size
+result.sessions.measured = result.sessions.total > 0
+result.guards.measured = result.sessions.measured
+result.budget.measured = logText.length > 0
 
 // 口径（三层，缺一层就会误判）：
 //   mentionLines —— 日志里提到该插件的行数（含 .log 与按日 .jsonl 两种序列化；
@@ -177,7 +203,7 @@ for (const plugin of WATCHED_PLUGINS) {
   for (const line of logLines) {
     if (!line.includes(plugin)) continue
     mentionLines += 1
-    if (/已挂载|disabled|挂载/.test(line)) bannerLines += 1
+    if (/已挂载|disabled|(?<![未不])挂载/.test(line)) bannerLines += 1
   }
   // 插件 → 它能被观测到的工具名。kix-commands 提供的是 slash 命令，不产生工具调用，
   // 只能从会话里数（本脚本不做，标 n/a）。
@@ -204,7 +230,7 @@ if (process.argv.includes('--json')) {
 
 const pct = (part, whole) => (whole > 0 ? ((part / whole) * 100).toFixed(2) + '%' : 'n/a')
 console.log('== claims：kix 机制自身断言的唯一读数口径 ==')
-console.log(`生成时间 ${result.generatedAt} · DSH_HOME=${result.dshHome} · zstd=${result.zstd}`)
+console.log(`生成时间 ${result.generatedAt}（会话仍在追加：会话维度数字是此刻快照，不是稳定值） · DSH_HOME=${result.dshHome} · zstd=${result.zstd}`)
 if (result.zstd === 'unavailable') console.log('⚠ 无法解压会话：会话维度已跳过（不是 0，是未测量）')
 console.log('')
 console.log('-- 会话 --')
