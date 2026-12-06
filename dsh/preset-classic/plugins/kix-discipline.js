@@ -450,6 +450,30 @@ function isTestFile(path) {
   return TEST_FILE_PATTERNS.some((re) => re.test(p))
 }
 
+// ── 自家机制的断言（2026-12-06，kixdns 复盘）──────────────────────────────
+// 观察到的失效模式：对**外部代码**的结论很少错（有 file:line 可钉），对**自家机制**
+// 的价值/使用率断言反复错（三次），而每次都直接驱动了不可逆动作（改配置/删插件/
+// 改文档断言）。根因不是谨慎程度，是这类结论只有间接读数、没有权威口径。
+// 做法：本回合若改了「机制自身」，要求有一次带 [FALSIFY] 标记的独立复算
+// （同模型/同强度、独立上下文即可——falsifier 只需重跑命令，不需要另一套权重）。
+// 约定：派 falsifier 时在 prompt 里写 [FALSIFY]，契约见 kixpower 的 falsify 说明。
+const MECH_SELF_PATHS = [
+  /(^|\/)dsh\/preset(-classic|-null)?\//,
+  /(^|\/)dsh-plugin\//,
+  /(^|\/)dsh-plugin-dev\//,
+  /(^|\/)en\//,
+  /(^|\/)memories\//,
+  /(^|\/)CHANGELOG\.md$/,
+]
+const FALSIFY_MARK = '[FALSIFY]'
+function isMechanismSelfPath(file) {
+  const p = String(file || '').replace(/\\/g, '/')
+  if (!p) return false
+  // 测试文件是验证面，不是被验证的机制面
+  if (/(^|\/)(tests?|__tests__)\//.test(p) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(p)) return false
+  return MECH_SELF_PATHS.some((re) => re.test(p))
+}
+
 function classifyMutationPath(path) {
   const p = normalizeFilePath(path)
   if (isTestFile(p)) return 'test'
@@ -571,6 +595,9 @@ function makeState({ sessionKey, workspaceRoot, io, remindOnce }) {
     // 本回合（turn）内的实现编辑与测试运行计数——turn 边界重置
     turnEdits: 0,
     turnTests: 0,
+    turnMechEdits: 0,
+    turnFalsify: false,
+    mechFalsifyRemindedGeneration: -1,
     turnLintNeed: Object.create(null),
     turnLintRan: Object.create(null),
     // 证据新鲜度（2026-09-09）：相关编辑（source/test）落盘即 +1；green/lint 证据
@@ -863,6 +890,13 @@ module.exports = {
 
       const args = exec && (exec.arguments ?? exec.args)
       const cmdText = args && (args.command || args.cmd)
+
+      // falsifier 标记：本回合任何一次派发的参数里出现 [FALSIFY] 即视为已独立复算。
+      // 必须放在入口（对所有工具生效）——放进编辑分支里会漏掉 subagent 派发。
+      try {
+        const raw = JSON.stringify(args ?? '')
+        if (raw.includes(FALSIFY_MARK)) st.turnFalsify = true
+      } catch { /* 参数不可序列化时忽略 */ }
       // 前台命令、后台启动和 job_output 终态都汇入同一 completedTest 标记；
       // 配置 checkpoint 不能只挂在其中一条执行形态上。
       let completedTest = false
@@ -873,7 +907,10 @@ module.exports = {
         const path = args && (args.file_path || args.path)
         const kind = classifyMutationPath(path)
         if (result && result.isError !== true && (kind === 'source' || kind === 'test')) {
-          if (kind === 'source') st.turnEdits += 1
+          if (kind === 'source') {
+            st.turnEdits += 1
+            if (isMechanismSelfPath(path)) st.turnMechEdits += 1
+          }
           st.editGeneration += 1
           st.configSurfaceSinceGreen = st.configSurfaceSinceGreen || isConfigSurfacePath(path)
           noteLintNeed(st, path, st.editGeneration)
@@ -954,6 +991,10 @@ module.exports = {
       const hadEdits = st.turnEdits > 0
       const hadTests = st.greenGeneration > 0 && st.greenGeneration === st.editGeneration
       const missingLint = missingLintIds(st)
+      const hadMechEdits = st.turnMechEdits > 0
+      const hadFalsify = st.turnFalsify === true
+      st.turnMechEdits = 0
+      st.turnFalsify = false
       st.turnEdits = 0
       st.turnTests = 0
       st.turnLintNeed = Object.create(null)
@@ -973,6 +1014,11 @@ module.exports = {
           const reason = 'kix-discipline: 本回合有实现编辑，但测试未通过或未运行（green 证据只认 canonical 成功终态：前台 exitCode=0，或后台 job completed 且 exit code 0；被拦/失败/超时与编辑前启动的旧 job 都不算）。交付前验证三问：① 测试镜像真实链路吗——生产默认与夹具逐轴对照（' + CONFIG_AXIS_LIST + '），未被用例覆盖的差异就是盲区 ② 证据维度对吗 ③ 关键 claim 独立验证过吗。运行相关测试后再声称完成（kix 提交前必跑 lint/test）。'
           agent.steer(makeUserMessage(reason))
         }
+      }
+      // 自家机制的断言 → 要求独立复算（remind，不硬拦）
+      if (hadMechEdits && !hadFalsify && !(st.remindOnce && st.mechFalsifyRemindedGeneration === st.editGeneration)) {
+        st.mechFalsifyRemindedGeneration = st.editGeneration
+        agent.steer(makeUserMessage('kix-discipline: 本回合改动了 kix 自身机制（preset / 插件 / 文档断言），但没有任何带 [FALSIFY] 标记的独立复算。这类结论只有间接读数、没有权威口径，历史上已连续出错三次并直接驱动了不可逆动作。若本次改动基于"某个数字/某次使用/从未发生"这类断言，派一个 falsifier：同 provider/模型/强度、独立上下文即可（不需要另一套权重），prompt 里写 [FALSIFY]，契约是**自己重跑命令**并逐条报「成立 / 部分成立 / 不成立 + 实测数字 + 无法验证项」，不是审阅结论。若本次改动不依赖经验断言（纯重构/纯文案），在终稿里明确写一句"本次无经验断言"即可。'))
       }
       if (missingLint.length && !(st.remindOnce && st.lintRemindedGeneration === st.editGeneration)) {
         st.lintRemindedGeneration = st.editGeneration
@@ -1040,6 +1086,7 @@ module.exports.__internals = {
   normalizeCommandText,
   isTestFile,
   classifyMutationPath,
+  isMechanismSelfPath,
   isConfigSurfacePath,
   specMentionsConfigSurface,
   configAxisReason,

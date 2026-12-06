@@ -24,6 +24,8 @@
 
 - **审批层第二道机械层（政策条件生效）**：`kix-guards` 新增 `approval/request` 监听——审计每个审批请求（agent / toolName / reason），仅当显式配置 `approvalDenyTools` 命中才返回 `'rejected'`，其余一律 `next()`。policy=never 的部署不派发该事件（自动空转）；policy=ask 部署获得可追溯的审批审计与确定性短路。插件包版本 `0.2.2 → 0.2.3`。
 
+- **自家机制断言 → 独立复算（kix-discipline）**：本回合若有 `dsh/preset*`、`dsh-plugin*`、`en/`、`memories/`、`CHANGELOG.md` 等**机制自身**的实现编辑，且全程没有任何带 `[FALSIFY]` 标记的派发，turn-stopping 注入一次提醒，要求派同模型/同强度/独立上下文的 falsifier（契约：自己重跑命令，报成立/部分成立/不成立 + 无法验证项）。按 edit generation 节流，不硬拦。来源：2026-12-06 复盘——对自家机制的价值断言连续三次出错且直接驱动不可逆动作，而同模型 falsifier 当场在 `claims.cjs` 里抓出 8 个 bug。插件包 `0.2.3 → 0.2.4`。
+
 **验证**：`kix-budget.test.js` 136 passed / 0 failed；`kix-guards.test.js` 292 passed / 0 failed；`adapters`+`package` 22 passed；`verify:dist` 128 文件与源一致；四副本（`dsh/preset`、`preset-classic`、`preset-null`、`en/preset-classic-en`）md5 全等；改动 21 个 JS 文件 `node --check` 全绿 + 两个 YAML 解析通过。预存失败已与干净 HEAD 逐项对照：插件套件 `kix-consistency`/`kix-focus`（zh 72/75、en 34/37）、根套件 5 项（sync/runtime-resolve）、`check-dsh-consistency` 7 项（en/bridge 未同步）在 HEAD 上同样失败，本版未新增失败。**独立复核**：subagent_reviewer 只读结算（A/B/C 三主张逐条 PASS + 反证一条，已修复其发现的三处残留）。**未验证项**（诚实清单）：重启后实际加载未实测（插件启动期挂载，需重启宿主）；宿主侧 `agent/disposed listener threw: TypeError ... 'catch'`（`pluginId: include:agent`，本仓零处注册）属宿主问题，另开线。
 
 ## v1.3.23（2026-10-02）融入审计哲学闭环：双源契约判据 / 簇漂移收敛 / 判决补齐（C1-C6 + A 表全落地）
