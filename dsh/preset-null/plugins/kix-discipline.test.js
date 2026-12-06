@@ -807,6 +807,29 @@ await ok('成功 edit 仍让旧 green 证据过期（对照）', (async () => {
   return turnTexts().some((t) => GREEN_RE.test(t))
 })())
 
+// ── 4b. 自家机制断言 → 要求 [FALSIFY] 独立复算（2026-12-06）────────────────
+section('机制面断言 → falsifier')
+await ok('改机制面且无 [FALSIFY] → steer 要求独立复算', (async () => {
+  await editLanded('mech-1', 'dsh/preset/plugins/kix-guards.js')
+  await dispatchTurnAs('mech-1')
+  return turnTexts().some((t) => t.includes('[FALSIFY]'))
+})())
+await ok('同上第二次：不重复提醒（按 edit generation 节流）', (async () => {
+  await dispatchTurnAs('mech-1')
+  return turnTexts().filter((t) => t.includes('[FALSIFY]')).length === 0
+})())
+await ok('派发带 [FALSIFY] 的子代理 → 不再要求', (async () => {
+  await editLanded('mech-2', 'dsh-plugin/host/tiers.js')
+  await dispatchPostAs('subagent', { description: 'falsify', prompt: '[FALSIFY] 复算这三个数' }, fg(0), 'mech-2')
+  await dispatchTurnAs('mech-2')
+  return !turnTexts().some((t) => t.includes('[FALSIFY]'))
+})())
+await ok('改普通源码（非机制面）→ 不要求 falsifier', (async () => {
+  await editLanded('mech-3', 'src/app.ts')
+  await dispatchTurnAs('mech-3')
+  return !turnTexts().some((t) => t.includes('[FALSIFY]'))
+})())
+
 // ── 5. turn-stopping：green 提醒 ──────────────────────────────────────────
 section('turn-stopping')
 await ok('有实现 edit 无测试 → steer 提醒', (async () => {
