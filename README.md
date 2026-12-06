@@ -29,7 +29,9 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 > 更新：市场按本仓库 `dsh-plugin/package.json` 的 `version` 判断是否有新版本（发版 = bump 该版本号后 push，无需 npm 发布）；安装/更新时仍会固定到当时解析到的 commit。市场默认关闭「自动检查更新」，可在插件页手动「检查更新」——只提醒，不自动安装。
 > 支持版本：DSH `^0.2.2-rc.5`（≥0.2.2-rc.5 且 <0.3.0），DSH Desktop `2.0.24-next` 实测通过；版本以 `dsh-plugin/package.json` 的 `engines` 为准。
 >
-> 命令行等价（可选）：`dsh plugin --profile web add <上面的地址>`。
+> 命令行等价（可选）：`dsh plugin --profile web add "github:tuoro/kixparadigm#path:/dsh-plugin"`。
+>
+> 两个实测坑（2026-12-06，DSH 0.2.2-rc.5 + pnpm 11）：① CLI 直接贴 `/tree/main/dsh-plugin` 地址会被解析成**仓库根包** `kixparadigm`（带 postinstall，装出来不是插件）；必须用上面的 `#path:` 形态。② GitHub 来源在 pnpm 11 下会报 `ERR_PNPM_IGNORED_BUILDS`，需按报错把精确 key 以**对象形式**写进该 profile 的 `pnpm-workspace.yaml`（`allowBuilds: { "<包名@tarball URL>": true }`）再重试。市场入口会自行处理这两步，所以推荐用市场安装。
 >
 ## 两个模式怎么选
 
