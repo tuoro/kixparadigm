@@ -41,9 +41,9 @@ dsh plugin --profile web add "github:tuoro/kixparadigm#path:/dsh-plugin"
 
 | 项 | 支持范围 | 说明 |
 |---|---|---|
-| DSH 宿主（`@deepseek-ai/dsh`） | `^0.2.2-rc.5`（≥ 0.2.2-rc.5 且 < 0.3.0） | 插件市场的 preflight 按 `engines.dsh` 校验；低于该版本会被判不兼容并禁用 |
-| DSH Desktop | `2.0.24-next` 实测通过 | 内置 DSH `0.2.2-rc.5`；e2e 场景 18/18（隔离 `DSH_HOME`） |
-| 可选 peer | `@deepseek-ai/dsh-tool-goal`、`dsh-tool-subagent`：`>=0.2.2-rc.5 <0.3.0-0` | 宿主提供时 `goal` 档与成员分派可用；不提供时对应能力缺席，其余不受影响 |
+| DSH 宿主（`@deepseek-ai/dsh`） | `^0.2.2-rc.5`（≥ 0.2.2-rc.5 且 < 0.3.0） | preflight 按 `engines.dsh` 校验，判定用 `semver.satisfies(version, range, { includePrerelease: true })`：`includePrerelease` 让 `0.2.2`–`0.2.x` 的预发布版（含 `0.2.3-alpha.4`）一并满足，**不要**用无该选项的 semver 复核（会误判为不兼容）。不满足会被判不兼容并禁用 |
+| DSH Desktop | `2.0.25-next` 契约核验通过 | 内置 DSH `0.2.3-alpha.4`（`app.asar` 内 `@deepseek-ai/*` 同版本）。本轮只做声明面适配、**未重跑 e2e**；旧行记录的 18/18 对应 `2.0.24-next` / `0.2.2-rc.5` |
+| 可选 peer | `@deepseek-ai/dsh-tool-goal`、`dsh-tool-subagent`：`>=0.2.2-rc.5 <0.3.0-0` | 宿主提供时 `goal` 档与成员分派可用；不提供时对应能力缺席，其余不受影响（宿主在存在 `engines.dsh` 时不校验 peer 范围） |
 | Node.js | ≥ 24 | 纯预构建包，安装时零构建；`engines.node` 以包内声明为准 |
 
 以上版本号以 `dsh-plugin/package.json` 的 `engines` 为唯一事实源，README 不重复维护数值。

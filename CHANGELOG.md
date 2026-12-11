@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.3.25（2026-12-11）DSH Desktop 2.0.25-next 适配：契约逐项核验通过，只改声明面
+
+**背景**：DSH Desktop 由 `2.0.24-next` 升到 `2.0.25-next`。取证（`Info.plist` + `runtime/arm64/primary-runtime/runtime.json`）显示 `desktopVersion = 2.0.25-next`，宿主运行时 node `24.22.3`；解 `app.asar` 头（`data_start = 8 + headerSize`，`unpacked` 文件走 `app.asar.unpacked/`）逐个读 `package.json`，内置 `@deepseek-ai/*` **全部为 `0.2.3-alpha.4`**（旧档 `2.0.24-next` 为 `0.2.2-rc.5`：`@deepseek-ai/dsh`、`dsh-agent`、`dsh-tool-subagent`、`dsh-fs`、`dsh-compaction-basic`、`dsh-system-prompt`、`dsh-user-approval`、`dsh-tool-goal` 同版本）。
+
+**契约核验（读 `0.2.3-alpha.4` 的 `src/*.ts` 源，非猜）**：`tools/pre-execute`（waterfall → `PreToolDecision`，含 `deny/cancel/ask`）、`tools/post-execute`（`PostToolDecision`，含 `accept/block` + `additionalContexts`）、`tools.restrict(filter)`、`tools.get(name, scope)`、`tools.getAll(scope)`、`tools.execute({calls, signal, agent})` → `{results, additionalContexts}` 与 `exec.deferContext`、`agent/created`（`{agent, source, signal?}`）、`agent/request`、`agent/request-error`、`agent/turn-stopping`、`fs/write-intent` / `fs/edit-intent` / `fs/delete-intent`、`approval/request`（`ApprovalOutcome` waterfall）、`systemPrompt.section({name, order, text})` + `getSectionOrder('DEPLOYMENT_PERSONA_PREFIX')`、`agent.model.select()`、`session.ownEvents()` / `request/header` / `delegationDepth`、`tool-subagent` 的 `agentOptions.maxTokens` —— **签名全部未变**；`0.2.3` 一代的 `tools.getAll` 早已在 `host/compat.js` 有分支。**故本轮无一行代码改动**。
+
+**声明面结论（本轮最容易改错的一处）**：`engines.dsh: ^0.2.2-rc.5` **不需要放宽**。宿主 `dsh-app-boot/src/plugin-compatibility.ts` 的判定是 `semver.satisfies(runtimeVersion, range, { includePrerelease: true })`，`includePrerelease` 会放行区间内的预发布版，`0.2.3-alpha.4` 因此满足；**用无该选项的 semver 复核会得到 `false`**，据此去「修」范围就是错修。为把这条结论钉死，把宿主 bundle 里的 `satisfies` / `unmetRequirements` **逐字提取**出来，配宿主自带的 `semver@7.8.5` 跑真函数：`ACCEPT` 于 `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.2.3`、`0.2.9`，`REJECT` 于 `0.3.0`、`0.1.9`——上下界都正确。该陷阱已写进 `dsh-plugin/README.md` 兼容性表，避免下一个人误改。
+
+**改动（仅声明面）**：
+- `dsh-plugin/package.json`：包版本 `0.2.4 → 0.2.5`（`engines.dsh` 与两个 peer 范围原样保留，见上）。
+- `dsh-plugin/README.md` 兼容性表：DSH Desktop 行 `2.0.24-next` → `2.0.25-next`、内置宿主 `0.2.2-rc.5` → `0.2.3-alpha.4`；宿主行补 `includePrerelease` 判据与「勿无选项复核」告警；peer 行补「宿主在存在 `engines.dsh` 时不校验 peer 范围」。
+- 根 `README.md` / `README.en.md` 支持版本行同步 `2.0.25-next`。
+- 无 JS 改动 → 重建 `dist/` 与源一致（128 文件），四副本 md5 设计态不变（37 项 copy 检查全 ✔）。
+
+**验证**（改前 / 改后逐项同值，均为仓库根实测）：
+
+| 门禁 | 改前 | 改后 |
+|---|---|---|
+| `dsh-plugin-dev` `npm test`（build+adapters+package） | 23 passed / 0 failed | 23 passed / 0 failed |
+| `dsh-plugin-dev` `npm run verify:dist` | 128 文件与源一致 | 128 文件与源一致 |
+| `scripts/check-dsh-consistency.cjs` | CONSISTENCY OK | CONSISTENCY OK |
+| `dsh/preset/plugins` `node --test` | 72 passed / 2 failed（75） | 72 passed / 2 failed（75） |
+
+**预存失败（非本版引入，逐条同名同数对照干净 HEAD）**：`kix-consistency.test.js` 164 passed / 4 failed（变体身份组分簇 2 条：安装布局 `:306`、外仓同名目录 `:315`；budget 分簇 2 条：`:322`、`:345`）、`kix-focus.test.js` 148 passed / 1 failed（symlink realpath 候选 `:699`，根因是 macOS `/var`↔`/private/var` 别名）。均为夹具分簇/symlink 语义，与本版声明面改动无交集。
+
+**独立复算（`[FALSIFY]`）**：派同 provider 的独立上下文子代理做只读取证，契约是**自己重跑命令**而非审阅结论。C1–C6 全部判「成立」（版本取证 / semver 关键判定 / 宿主判据原文 / 插件 manifest 通过校验 / 四项门禁数字 / diff 与未提交状态），并当场纠正我两处措辞：① asar 头里 JSON 字节长是**第 4 个** uint32（`11307526`），第 3 个（`11307532`）按它读会 parse 失败——我的脚本用的是正确偏移，仅叙述写错；② 上述「安装布局分簇×2」归类不准（第 2 条属同一 section 但非该场景），已按实测改成带行号的表述。
+
+**未验证项（诚实清单）**：① **未重跑 e2e**——`npm run e2e` 需一个含 `node_modules/@deepseek-ai/dsh` 的宿主目录，本机宿主封在 `app.asar` 内未解包，故旧行记录的「18/18」属 `2.0.24-next` 而非本版，README 已如实改写；② ~~未在真实 2.0.25-next 会话验证加载~~ **已由真实运行补证**：当前 run（`started 2026-12-11T13:39:52.291Z`, pid 61696）在升级后 1.4 秒内挂载 `kix-discipline`/`kix-orchestration`/`kix-consistency`/`kix-focus`（`13:39:53.633Z`），且 `kix-budget` 于 `13:49:55Z` 在 571,789 tokens 上执行了 prune——即插件在宿主 `0.2.3-alpha.4` 上真实运行，不止契约静态核对；③ 本地门禁跑在 node `26.13.1`，宿主运行时为 node `24.22.3`（`engines.node ≥ 24` 两侧都满足，但 `24.x` 上未重跑）。
+
 ## v1.3.24（2026-12-04）kixdns 复盘：交接门禁世界模型对齐 + 交接后保持解锁
 
 **背景**：kixdns 项目的一次经典档会话（`kixparadigm-classic`，419K 上下文）里，主线程在 `kix-budget` 交接硬门禁触发后反复被拒。逐事件复算（3690 条 session 记录）得到实测形态：gate 期共 **4 次普通工具被拒**（`bash`×3 + `wait_agent`×1，分布在 turn 8/10/11/13），而每次委派都成功——**不是死锁**；`subagent` 的 4 次调用全部发生在 gate 触发之前（seq 238–244）。真实摩擦来自 `turn/start` 把 `handoffSatisfied` 清零：超预算会话每个新回合都必须先委派一次才能干活，而委派本身并不缩小主线程上下文。首版归因（"白名单漏 `subagent` 导致死锁"）被独立 reviewer 的反证推翻，已按复算结果改正（错误归因也未残留在任何注释/文档里）。
