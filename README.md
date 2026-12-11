@@ -27,7 +27,7 @@ https://github.com/tuoro/kixparadigm/tree/main/dsh-plugin
 > 市场接受 `https://github.com/<owner>/<repo>` 与 `https://github.com/<owner>/<repo>/tree/<分支>/<子目录>` 两种地址（本插件在 `dsh-plugin/` 子目录）。
 >
 > 更新：市场按本仓库 `dsh-plugin/package.json` 的 `version` 判断是否有新版本（发版 = bump 该版本号后 push，无需 npm 发布）；安装/更新时仍会固定到当时解析到的 commit。市场默认关闭「自动检查更新」，可在插件页手动「检查更新」——只提醒，不自动安装。
-> 支持版本：DSH `^0.2.2-rc.5`（≥0.2.2-rc.5 且 <0.3.0），DSH Desktop `2.0.24-next` 实测通过；版本以 `dsh-plugin/package.json` 的 `engines` 为准。
+> 支持版本：DSH `^0.2.2-rc.5`（≥0.2.2-rc.5 且 <0.3.0，含 `0.2.3` 预发布通道），DSH Desktop `2.0.25-next` 契约核验通过（未重跑 e2e）；版本以 `dsh-plugin/package.json` 的 `engines` 为准。
 >
 > 命令行等价（可选）：`dsh plugin --profile web add "github:tuoro/kixparadigm#path:/dsh-plugin"`。
 >
