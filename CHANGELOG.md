@@ -40,6 +40,8 @@
 | `dsh/preset/plugins` `node --test` | 72 passed / 2 failed（75），与 v1.3.25 记录同源 |
 | 本机 Desktop profile（`desktop`） | 扩范围后 `list_bundles` 不再报 `incompatible-version`，`kixparadigm-mode` / `kixparadigm-classic-mode` 两行正常列出 |
 
+**运行时实证（本机 DSH Desktop 2.0.28-next 真实宿主日志，`~/.dsh/logs/desktop-next.log`）**：升级后的首启留证症状——`19:15:19 bundle.skipped {"bundle":"dsh-plugin-kixparadigm"}` + `Plugin dsh-plugin-kixparadigm@0.2.5 is incompatible with dsh 0.3.0-rc.2`；改声明面后 `19:27:39 Plugin enable dsh-plugin-kixparadigm: applied {"enabled":true,"version":"0.2.6"}`，同一秒挂载 `kix-discipline` / `kix-orchestration` / `kix-consistency` / `kix-commands` / `kix-focus` / `kix-browser`（`kix-webhook` 按设计 `disabled`），`19:27:42 plugins.summary {"entries":245,"active":216,"failed":0}`（243 → 245 = 多出两个模式行）。即修复后插件在真实 Desktop 宿主里跑起来，不止 e2e 绿。
+
 **未验证项（诚实清单）**：① 没跑 `test/e2e/desktop.mjs`（走 Desktop 自己的 Host 进程与打包 pnpm）——它要求 `scripts/fixtures/isolated-user-host.mjs`，安装版 `app.asar` 不含 `scripts/`；替代证据是 `run.mjs` 用的宿主 `node_modules` 就是从同一份 `app.asar` 解包出来的（字节一致），且本机 Desktop profile 的真实组合已通过。② `dsh-vision-bridge`（本仓库另一个独立插件）本轮**未适配**：它仍声明 `engines.dsh: ^0.2.2-rc.5`，且 `dsh.client.inject` 里的 `@deepseek-ai/dsh-client-runtime` 在 `0.3.0-rc.2` 已不存在——属客户端半的 API 迁移，需单独一轮；本机 profile 未安装它，不影响本次症状。
 
 **预存失败（非本版引入）**：`node --test` 记 2 个失败文件，逐条为 `kix-consistency.test.js` 164 passed / 4 failed（安装布局按变体名分簇、外仓同名 `preset/` 并入、budget 分两簇、两簇各自一致）与 `kix-focus.test.js` 148 passed / 1 failed（symlink 部署的 realpath 候选，macOS `/var` ↔ `/private/var` 别名）——失败名与数量同 v1.3.25 记录，本轮改动不含任何 JS。
