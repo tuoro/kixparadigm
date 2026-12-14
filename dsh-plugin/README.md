@@ -41,9 +41,9 @@ dsh plugin --profile web add "github:tuoro/kixparadigm#path:/dsh-plugin"
 
 | 项 | 支持范围 | 说明 |
 |---|---|---|
-| DSH 宿主（`@deepseek-ai/dsh`） | `^0.2.2-rc.5`（≥ 0.2.2-rc.5 且 < 0.3.0） | preflight 按 `engines.dsh` 校验，判定用 `semver.satisfies(version, range, { includePrerelease: true })`：`includePrerelease` 让 `0.2.2`–`0.2.x` 的预发布版（含 `0.2.3-alpha.4`）一并满足，**不要**用无该选项的 semver 复核（会误判为不兼容）。不满足会被判不兼容并禁用 |
-| DSH Desktop | `2.0.25-next` 契约核验通过 | 内置 DSH `0.2.3-alpha.4`（`app.asar` 内 `@deepseek-ai/*` 同版本）。本轮只做声明面适配、**未重跑 e2e**；旧行记录的 18/18 对应 `2.0.24-next` / `0.2.2-rc.5` |
-| 可选 peer | `@deepseek-ai/dsh-tool-goal`、`dsh-tool-subagent`：`>=0.2.2-rc.5 <0.3.0-0` | 宿主提供时 `goal` 档与成员分派可用；不提供时对应能力缺席，其余不受影响（宿主在存在 `engines.dsh` 时不校验 peer 范围） |
+| DSH 宿主（`@deepseek-ai/dsh`） | `^0.2.2-rc.5 \|\| ^0.3.0-rc.2`（0.2.2-rc.5 起的 0.2.x，或 0.3.0-rc.2 起的 0.3.x） | preflight 按 `engines.dsh` 校验，判定用 `semver.satisfies(version, range, { includePrerelease: true })`：`includePrerelease` 让区间内的预发布版（`0.2.3-alpha.4`、`0.3.0-rc.2`）一并满足，**不要**用无该选项的 semver 复核（会误判为不兼容）。本轮拿宿主自带的 `evaluatePluginCompatibility()` 逐版本实测：`0.2.2-rc.5`/`0.2.3-alpha.4`/`0.3.0-rc.2`/`0.3.0`/`0.3.9-rc.1` 通过，`0.1.9`/`0.2.2-rc.4`/`0.4.0-rc.1` 与**更早的 0.3.x 预发布**（`0.3.0-alpha.1`、`0.3.0-rc.1`）被拒；拒早于核验下界的版本是刻意的，别为了「全部 0.3.x 都放行」改成 `<0.4.0-0` |
+| DSH Desktop | `2.0.28-next` e2e 核验通过 | 内置 DSH `0.3.0-rc.2`（`app.asar` 内 `@deepseek-ai/*` 同版本）。本轮把本机 `app.asar` 解包成宿主目录跑 `test/e2e/run.mjs`：`0.3.0-rc.2` 18/18；同一份源码在 `0.2.2-rc.5` 上同样 18/18（保留下界支持）。旧记录：`2.0.25-next`/`0.2.3-alpha.4` 为声明面核验，`2.0.24-next`/`0.2.2-rc.5` 为 e2e |
+| 可选 peer | `@deepseek-ai/dsh-tool-goal`、`dsh-tool-subagent`：`>=0.2.2-rc.5 <0.4.0-0` | 宿主提供时 `goal` 档与成员分派可用；不提供时对应能力缺席，其余不受影响（宿主在存在 `engines.dsh` 时不校验 peer 范围） |
 | Node.js | ≥ 24 | 纯预构建包，安装时零构建；`engines.node` 以包内声明为准 |
 
 以上版本号以 `dsh-plugin/package.json` 的 `engines` 为唯一事实源，README 不重复维护数值。

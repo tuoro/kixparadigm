@@ -47,4 +47,4 @@
 - `dev/test/e2e/github.mjs`：从 GitHub 子目录地址经 Desktop 安装路径装一次，验证一键安装放行。
 - `../dsh/vision-bridge/verify.mjs`：装 vision-bridge、启动真实宿主，确认两个 HTTP 路由注册上（对照未注册路由为 404）。
 
-端到端已在 DSH `0.2.2-rc.5` 与 `0.2.3-alpha.3`（分别对应 Desktop 稳定档与 beta/next 档）以及 Desktop Next Host 上通过。
+端到端已在 DSH `0.2.2-rc.5`、`0.2.3-alpha.3` 与 `0.3.0-rc.2`（Desktop `2.0.28-next` 内置宿主，宿主目录由本机 `app.asar` 解包而来）上通过；`0.3.0-rc.2` 与 `0.2.2-rc.5` 两条下界用同一份源码各跑一遍 `run.mjs`，均 18/18。

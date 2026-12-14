@@ -1,5 +1,49 @@
 # Changelog
 
+## v1.3.26（2026-12-15）DSH Desktop 2.0.28-next 适配：宿主 0.3.0-rc.2 纳入声明范围，e2e 双下界 18/18
+
+**背景（取证，非猜）**：DSH Desktop `2.0.25-next → 2.0.28-next`（`Info.plist` 的 `CFBundleShortVersionString`），内置宿主 `@deepseek-ai/dsh` `0.2.3-alpha.4 → 0.3.0-rc.2`（`Resources/app.asar/desktop-runtime.json` 的 `release.dshVersion`，同处 electron `44.11.5`、pnpm `11.28.5`；运行中 `cordis_inspect` 的 `Runtime.getVersion()` 复算同值）。
+
+**症状**：`plugin_manager list_bundles` 里 `dsh-plugin-kixparadigm@0.2.5` 被判 `incompatible-version` 并禁用：
+
+```json
+{"name":"dsh-plugin-kixparadigm","version":"0.2.5","runtimeVersion":"0.3.0-rc.2","requirements":{"engines.dsh":"^0.2.2-rc.5"}}
+```
+
+即声明面 `^0.2.2-rc.5` 只覆盖 0.2.x——`0.x` 族里 minor 升级在 semver 里等同 breaking，`0.3.0-rc.2` 落在区间外。**这不是上轮的 `includePrerelease` 陷阱**（那条仍在：无该选项复核 `0.2.x` 预发布会误判），而是真实的上界溢出。
+
+**升级指南从哪来（Desktop 装机里没有 docs）**：`app.asar` 不含 `docs/`，`$DSH_INSTALL_DIR/docs/upgrade-guide/README.md` 读不到（ENOENT）。改从 npm 取同版本：`npm pack @deepseek-ai/dsh@0.3.0-rc.2`，包内自带 `docs/upgrade-guide/`（561 文件，含索引与中英文）。按 `upgrading.md` 规则，起点 = 上次核验的 `0.2.3-alpha.4`、目标 = 已发布的 `0.3.0-rc.2`，只读 `v0.2.3-alpha.4`、`v0.3.0-alpha.1`、`v0.3.0-rc.1` 三节（`v0.3.0-rc.2` 一节描述 rc.2 之后的改动，不读）：
+
+- `v0.3.0-alpha.1`：只有 `@deepseek-ai/dsh-client-ui-rewind` 移除（客户端撤回控件 + `ctx.rewind`），未用。
+- `v0.3.0-rc.1`：只有自动电脑操作由可选组合包移入内置插件配置，未用。
+- `v0.2.3-alpha.4`（22 条）：命中插件面的只有两条——`agent-creation-registry`（`AgentLoop.createAgent/resume/createFromData` 收为私有，改走 `ctx.agents`）与 `declarative-agent-config`（`dsh-agent-loop` 不再接受 `agents:` 配置）。**实测不受影响**：插件侧 grep `agentLoop|createAgent|createFromData|config.agents|configuredAgentIdentities` 0 命中——本插件只在 `agent/created` 上被动挂钩，从不创建 agent。其余（CUA / Forge / pi-ai 目录 / projection 发布与缓存 / `session-panel-activities` 重命名 / `working-directory-context` 拆分 / `deepseek-chat-import` 退役）均不在插件面上。
+
+**契约抽查（读解包后 `0.3.0-rc.2` 的 `src/*.ts`，非记性）**：`tools.getAll/restrict/execute({calls})` + `exec.deferContext`、`agent/created`（`{agent, source, signal?}`）、`agent/pre-step`、`agent/request-error`、`agent/turn-stopping`、`agent.model.current()/select()`、`agents.get()`、`systemPrompt.section()` + `getSectionOrder('DEPLOYMENT_PERSONA_PREFIX')`、`userQuestions.ask()`、`commands.register()`、`approval.overrideOf()/effectivePolicy()`、`@deepseek-ai/dsh-agent-preset` 的 `Config`（`id/name/description/order/plugins`）——签名与形状均未变；preset 引用的 24 个 `@deepseek-ai/*` 模块名逐个在 `0.3.0-rc.2` 里解析成功（无改名/退役）。
+
+**改动（只动声明面与文案：无 JS 改动，`dist/` 未变）**：
+
+- `dsh-plugin/package.json`：`version 0.2.5 → 0.2.6`；`engines.dsh` `^0.2.2-rc.5` → `^0.2.2-rc.5 || ^0.3.0-rc.2`；两个可选 peer 范围 `>=0.2.2-rc.5 <0.3.0-0` → `>=0.2.2-rc.5 <0.4.0-0`。
+- `dsh-plugin/README.md` 兼容性表、根 `README.md` / `README.en.md` 支持版本行、`dsh-plugin/docs/porting.md` 的 e2e 记录。
+
+**为什么保留 0.2.x 下界**：Desktop 稳定档仍内置 0.2.x 宿主，砍掉下界会让稳定档用户从市场拿到「装了即被禁用」的版本。两个下界用**同一份源码**各跑一遍 e2e（见下），并集声明因此有实测支撑，不是为了宽容而宽容。同时刻意**不**放宽到 `<0.4.0-0`：`0.3.0-alpha.1` / `0.3.0-rc.1` 早于核验下界，放行等于给未核验的宿主发通行证。
+
+**验证（全部本机实测）**：
+
+| 门禁 | 结果 |
+|---|---|
+| 宿主自带 `evaluatePluginCompatibility()`（`dsh-app-boot@0.3.0-rc.2` 编译产物 + semver `7.8.5`） | `0.2.5` 在 `0.3.0-rc.2` 处 REJECT（复现症状）；`0.2.6` 在 `0.2.2-rc.5`/`0.2.3-alpha.4`/`0.3.0-rc.2`/`0.3.0`/`0.3.9-rc.1` ACCEPT，在 `0.1.9`/`0.2.2-rc.4`/`0.3.0-alpha.1`/`0.3.0-rc.1`/`0.4.0-rc.1` REJECT |
+| `dsh-plugin-dev` `test/e2e/run.mjs` @ `0.3.0-rc.2` | **18/18**（宿主目录 = 本机 `app.asar` 解包：43864 + 2777 文件） |
+| `dsh-plugin-dev` `test/e2e/run.mjs` @ `0.2.2-rc.5`（npm 安装的运行时） | **18/18**（同一份源码） |
+| `dsh-plugin-dev` `npm test`（build + adapters + package） | 23 passed / 0 failed |
+| `dsh-plugin-dev` `npm run verify:dist` | 128 文件与源一致 |
+| `scripts/check-dsh-consistency.cjs` | CONSISTENCY OK |
+| `dsh/preset/plugins` `node --test` | 72 passed / 2 failed（75），与 v1.3.25 记录同源 |
+| 本机 Desktop profile（`desktop`） | 扩范围后 `list_bundles` 不再报 `incompatible-version`，`kixparadigm-mode` / `kixparadigm-classic-mode` 两行正常列出 |
+
+**未验证项（诚实清单）**：① 没跑 `test/e2e/desktop.mjs`（走 Desktop 自己的 Host 进程与打包 pnpm）——它要求 `scripts/fixtures/isolated-user-host.mjs`，安装版 `app.asar` 不含 `scripts/`；替代证据是 `run.mjs` 用的宿主 `node_modules` 就是从同一份 `app.asar` 解包出来的（字节一致），且本机 Desktop profile 的真实组合已通过。② `dsh-vision-bridge`（本仓库另一个独立插件）本轮**未适配**：它仍声明 `engines.dsh: ^0.2.2-rc.5`，且 `dsh.client.inject` 里的 `@deepseek-ai/dsh-client-runtime` 在 `0.3.0-rc.2` 已不存在——属客户端半的 API 迁移，需单独一轮；本机 profile 未安装它，不影响本次症状。
+
+**预存失败（非本版引入）**：`node --test` 记 2 个失败文件，逐条为 `kix-consistency.test.js` 164 passed / 4 failed（安装布局按变体名分簇、外仓同名 `preset/` 并入、budget 分两簇、两簇各自一致）与 `kix-focus.test.js` 148 passed / 1 failed（symlink 部署的 realpath 候选，macOS `/var` ↔ `/private/var` 别名）——失败名与数量同 v1.3.25 记录，本轮改动不含任何 JS。
+
 ## v1.3.25（2026-12-11）DSH Desktop 2.0.25-next 适配：契约逐项核验通过，只改声明面
 
 **背景**：DSH Desktop 由 `2.0.24-next` 升到 `2.0.25-next`。取证（`Info.plist` + `runtime/arm64/primary-runtime/runtime.json`）显示 `desktopVersion = 2.0.25-next`，宿主运行时 node `24.22.3`；解 `app.asar` 头（`data_start = 8 + headerSize`，`unpacked` 文件走 `app.asar.unpacked/`）逐个读 `package.json`，内置 `@deepseek-ai/*` **全部为 `0.2.3-alpha.4`**（旧档 `2.0.24-next` 为 `0.2.2-rc.5`：`@deepseek-ai/dsh`、`dsh-agent`、`dsh-tool-subagent`、`dsh-fs`、`dsh-compaction-basic`、`dsh-system-prompt`、`dsh-user-approval`、`dsh-tool-goal` 同版本）。
@@ -641,4 +685,3 @@ exit 0，`autoActivated=true`）。同一 preset 在 0.1.2-rc.1 上同样 7 工�
 
 - v1.2.9：编曲模型（activatable 成员档 + Sprint 流程）、kix-discipline 插件化、kix-route modelPreference 配置化
 - v1.2.8 及以前：见 git log
-
