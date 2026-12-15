@@ -303,27 +303,24 @@ function makePostExec(callId) {
   await ok('两个文本指针均可解析 → 0 failure', shelfOk.failures.length === 0)
 
   const INSTALL_ROOTS = ['kixparadigm', 'kixparadigm-classic', 'kixparadigm-null', 'kixparadigm-classic-en']
-  await ok('安装布局（目录名=变体名）同样分成两簇',
-    JSON.stringify(lib.pluginIdentityGroups('kix-budget.js', INSTALL_ROOTS)) === JSON.stringify([
-      ['kixparadigm', 'kixparadigm-null'],
-      ['kixparadigm-classic', 'kixparadigm-classic-en'],
-    ]))
+  // 2026-10-02 C2 并簇后：budget 四副本是同一身份组（不再按 incentive /
+  // classic 分两簇）。组内顺序 = 传入 roots 顺序（filter 保序），故直接对全根断言。
+  await ok('安装布局（目录名=变体名）同样并成四副本一簇',
+    JSON.stringify(lib.pluginIdentityGroups('kix-budget.js', INSTALL_ROOTS)) === JSON.stringify([INSTALL_ROOTS]))
   await ok('安装布局 settle 只绑 incentive 簇',
     JSON.stringify(lib.pluginIdentityGroups('kix-settle.js', INSTALL_ROOTS)) === JSON.stringify([
       ['kixparadigm', 'kixparadigm-null'],
     ]))
-  await ok('外仓同名目录 preset/ 不并入本仓变体簇',
-    JSON.stringify(lib.pluginIdentityGroups('kix-budget.js', ['dsh/preset', 'dsh/preset-classic', 'vendor/preset'])) === JSON.stringify([
-      ['dsh/preset'],
-      ['dsh/preset-classic'],
-    ]))
+  // 并簇不减边界语义：外仓 `vendor/preset`（基名 preset，非本仓变体名）
+  // 不被吸收进本仓身份组，仍只留命中变体名的两个根。
+  const vendorGroups = lib.pluginIdentityGroups('kix-budget.js', ['dsh/preset', 'dsh/preset-classic', 'vendor/preset'])
+  await ok('外仓同名目录 vendor/preset 不并入本仓变体簇',
+    JSON.stringify(vendorGroups) === JSON.stringify([['dsh/preset', 'dsh/preset-classic']])
+    && !vendorGroups.flat().includes('vendor/preset'))
   await ok('未点名插件仍走全根一组',
     JSON.stringify(lib.pluginIdentityGroups('kix-guards.js', CURRENT_ROOTS)) === JSON.stringify([CURRENT_ROOTS]))
-  await ok('budget 分成 incentive / classic 两簇',
-    JSON.stringify(lib.pluginIdentityGroups('kix-budget.js', CURRENT_ROOTS)) === JSON.stringify([
-      ['dsh/preset', 'dsh/preset-null'],
-      ['dsh/preset-classic', 'en/preset-classic-en'],
-    ]))
+  await ok('budget 四副本并簇（不再区分 incentive / classic）',
+    JSON.stringify(lib.pluginIdentityGroups('kix-budget.js', CURRENT_ROOTS)) === JSON.stringify([CURRENT_ROOTS]))
   await ok('settle 只留 incentive 面一簇',
     JSON.stringify(lib.pluginIdentityGroups('kix-settle.js', CURRENT_ROOTS)) === JSON.stringify([
       ['dsh/preset', 'dsh/preset-null'],
@@ -337,18 +334,27 @@ function makePostExec(callId) {
   await ok('incentive 面独有插件不因 classic/en 缺失失败',
     settleOk.failures.length === 0 && settleOk.notes.some((n) => n.includes('2 copies byte-identical')))
 
+  // 并簇把「两簇各自自洽」变成了负向用例：incentive 面与 classic 面字节不同
+  // 就是漂移本身（C2 已四副本同步，分叉无出生/死亡证明）。必须报红。
   writePlugin('dsh/preset', 'kix-budget.js', 'INCENTIVE')
   writePlugin('dsh/preset-null', 'kix-budget.js', 'INCENTIVE')
   writePlugin('dsh/preset-classic', 'kix-budget.js', 'CLASSIC')
   writePlugin('en/preset-classic-en', 'kix-budget.js', 'CLASSIC')
-  const budgetOk = lib.checkPluginPair({ root: variantRoot, name: 'kix-budget.js', presetRoots: CURRENT_ROOTS })
-  await ok('budget 两簇各自一致 → 不把 default 与 classic 当同一组', budgetOk.failures.length === 0)
+  const budgetSplit = lib.checkPluginPair({ root: variantRoot, name: 'kix-budget.js', presetRoots: CURRENT_ROOTS })
+  await ok('budget incentive/classic 分叉 → 报红（不再分簇豁免）',
+    budgetSplit.failures.some((f) => f.includes('4 copies not identical') && f.includes('dsh/preset-classic')))
 
-  writePlugin('dsh/preset-classic', 'kix-budget.js', 'DRIFT')
+  writePlugin('dsh/preset-classic', 'kix-budget.js', 'INCENTIVE')
+  writePlugin('en/preset-classic-en', 'kix-budget.js', 'INCENTIVE')
+  const budgetOk = lib.checkPluginPair({ root: variantRoot, name: 'kix-budget.js', presetRoots: CURRENT_ROOTS })
+  await ok('budget 四副本字节一致 → 通过',
+    budgetOk.failures.length === 0 && budgetOk.notes.some((n) => n.includes('4 copies byte-identical')))
+
+  writePlugin('en/preset-classic-en', 'kix-budget.js', 'DRIFT')
   const budgetDrift = lib.checkPluginPair({ root: variantRoot, name: 'kix-budget.js', presetRoots: CURRENT_ROOTS })
-  await ok('classic 簇漂移仍失败（不是豁免整文件）',
+  await ok('四副本中任一漂移仍失败（不是豁免整文件）',
     budgetDrift.failures.some((f) => f.includes('kix-budget.js') && f.includes('en/preset-classic-en')))
-  writePlugin('dsh/preset-classic', 'kix-budget.js', 'CLASSIC')
+  writePlugin('en/preset-classic-en', 'kix-budget.js', 'INCENTIVE')
 
   writePlugin('dsh/preset', 'kix-probe.js', 'PROBE')
   const probeSolo = lib.checkPluginPair({ root: variantRoot, name: 'kix-probe.js', presetRoots: CURRENT_ROOTS })
@@ -400,7 +406,8 @@ function makePostExec(callId) {
   const liveBudget = lib.checkPluginPair({ root: liveRoot, name: 'kix-budget.js' })
   const liveGuards = lib.checkPluginPair({ root: liveRoot, name: 'kix-guards.js' })
   await ok('真实仓库 settle 写时不再报 classic/en missing', liveSettle.failures.length === 0)
-  await ok('真实仓库 budget 按两簇通过', liveBudget.failures.length === 0)
+  await ok('真实仓库 budget 四副本字节一致 → 通过',
+    liveBudget.failures.length === 0 && liveBudget.notes.some((n) => n.includes('4 copies byte-identical')))
   await ok('真实仓库语言中立插件仍 4 copies identical',
     liveGuards.failures.length === 0 && liveGuards.notes.some((n) => n.includes('4 copies byte-identical')))
   const liveKix4Checks = I.pickChecks(liveRoot, liveDefault + '/plugins/kix4.test.js')
