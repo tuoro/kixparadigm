@@ -697,6 +697,15 @@ await ok('resolveEntryCandidates: 非 symlink entry 去重（realpath 同值不�
   return c.filter((x) => x === pluginFile).length === 1
 })())
 await ok('symlink 部署（WSL2 实测 bug 场景）: realpath 候选解析成功', (() => {
+  // macOS 上 os.tmpdir() = /var/folders/...，而 /var 是 /private/var 的符号链接；
+  // 实现内 resolveEntryCandidates 的 realpathSync 必然给出 /private/var/...，
+  // 期望值不归一则同一路径字符串不等（假红）。归一的是路径，不是判据。
+  // 注意只归一期望值：候选侧本就是实现 realpathSync 的产物（已规范），
+  // 若把候选列表一起归一，c[0]（链接原样路径）自己就会命中，等于悄悄放弃
+  // 「链内存在 realpath 兜底候选」这条检查。
+  const canon = (p) => {
+    try { return fsSync.realpathSync(p) } catch { return p }
+  }
   const tmp = fsSync.mkdtempSync(path.join(osMod.tmpdir(), 'kix-focus-res-'))
   const pkgRoot = path.join(tmp, 'dsh-install')
   const nm = path.join(pkgRoot, 'node_modules', '@deepseek-ai', 'dsh-tool-subagent')
@@ -716,7 +725,7 @@ await ok('symlink 部署（WSL2 实测 bug 场景）: realpath 候选解析成�
   const realEntry = path.join(pkgRoot, 'dsh')
   fsSync.writeFileSync(realEntry, '// entry')
   const c = I.resolveEntryCandidates(linkEntry)
-  const viaRealpath = c.includes(realEntry)
+  const viaRealpath = c.includes(canon(realEntry))
   const savedArgv1 = process.argv[1]
   process.argv[1] = linkEntry
   let resolved = null
